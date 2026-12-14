@@ -1,5 +1,7 @@
+import { pieces } from './plan.js'
+import { headboardArt, triptych, plantStand, stillLife } from './decor.js'
 import { bedding } from './cloth.js'
-import { pillow } from './forms.js'
+import { pillow, sofa, loungeChair } from './upholstery.js'
 import { cabinet, books, plant, screen, grooves, carcass, front } from './joinery.js'
 import { chair } from './common.js'
 
@@ -7,44 +9,6 @@ const bone = '#ece1d1',
   oak = '#8b684e',
   dark = '#292623',
   gold = '#b7905b'
-export function cushions(m, g, colors, width = 404, y = 637) {
-  colors.forEach((c, j) => {
-    const x = (j - (colors.length - 1) / 2) * (width * 0.92)
-    pillow(m, g, x, y - 13, -95, width * 1.12, width * 1.06, 188, c, [
-      -16 - j * 3,
-      j * 7 - 10,
-      (-1) ** j * (11 + j * 2),
-    ])
-  })
-}
-function sofa(m, x, z, w, d, a, c, colors) {
-  const g = m.group(x, 0, z, a)
-  const { box } = m
-  box(0, 125, 0, w - 90, 155, d - 130, '#5d503e', 'wood', 38, g)
-  box(0, 252, 0, w, 259, d, c, 'fabric', 54, g)
-  box(0, 525, -d / 2 + 128, w - 45, 517, 243, c, 'fabric', 68, g, [-5, 0, 0])
-  for (let i = 0; i < 3; i++) {
-    const cx = ((w - 313) * (i - 1)) / 3,
-      sw = (w - 329) / 3
-    box(cx, 408, 74, sw, 192, d - 196, c, 'fabric', 49, g)
-    // Кант повторяет скругление подушки.
-    for (const y of [353, 466]) {
-      const points = []
-      for (let j = 0; j <= 32; j++) {
-        const theta = (Math.PI * j) / 16
-        const round = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.205)
-        points.push([
-          cx + (sw / 2 - 3) * round(Math.cos(theta)),
-          y,
-          74 + ((d - 196) / 2 - 3) * round(Math.sin(theta)),
-        ])
-      }
-      m.pipe(points, 3.8, c, 'fabric', g)
-    }
-  }
-  for (const s of [-1, 1]) box(s * (w / 2 - 78), 427, 5, 156, 521, d - 48, c, 'fabric', 44, g)
-  cushions(m, g, colors, 373, 687)
-}
 function rug(m, x, z, w, d) {
   m.box(x, 8, z, w, 15, d, '#d7cabe', 'rug', 6)
 }
@@ -52,8 +16,8 @@ export function living(m) {
   const { zone, group, box, rod, ball, pipe } = m
   zone(3)
   rug(m, 5380, 7030, 2850, 2280)
-  sofa(m, 7075, 7060, 2460, 1000, -90, '#b5aa9a', ['#cc914b', '#d2c8b7', '#275640', '#66645e'])
-  chair(m, 4385, 8030, 137, '#eadac0', 1.23)
+  sofa(m, 7075, 7060, 2460, 1000, -90, '#b0a694', ['#c59550', '#d7d1c5', '#437759', '#ccc9c3'])
+  loungeChair(m, 4385, 8030, 137)
   const table = group(5640, 0, 7180)
   rod(0, 386, 0, 429, 44, '#392f2a', 'stone', table, undefined, 429, 48)
   for (let i = 0; i < 3; i++) {
@@ -61,8 +25,14 @@ export function living(m) {
     for (const dx of [-305, 305]) box(dx, 190, 0, 15, 359, 20, gold, 'metal', 3, support)
     for (const y of [26, 361]) box(0, y, 0, 619, 16, 20, gold, 'metal', 3, support)
   }
-  box(51, 429, 47, 211, 37, 310, bone, 'plain', 2, table, [0, 17, 0])
-  box(39, 454, 34, 196, 16, 287, dark, 'plain', 2, table, [0, 17, 0])
+  const album = group(57, 410, 62, 17, table)
+  box(0, 21, 0, 253, 32, 325, bone, 'plain', 2, album)
+  for (const y of [2, 39]) box(0, y, 0, 261, 5, 330, dark, 'plain', 1, album)
+  box(-127, 21, 0, 8, 36, 329, dark, 'plain', 1, album)
+  for (let k = 0; k < 5; k++) box(-35, 42, -101 + k * 12, 125 - k * 7, 1, 6, '#ddceac', 'plain', 0, album)
+  rod(24, 42, 38, 74, 1, '#967967', 'plain', album)
+  rod(49, 43, 38, 54, 1, dark, 'plain', album)
+
   const tv = group(3320, 0, 6950, 90)
   box(0, 1440, 18, 1910, 2880, 32, '#967c66', 'wood', 0, tv)
   grooves(m, tv, 0, 1450, 45, 1880, 2880, '#c4ac95', 21)
@@ -88,16 +58,11 @@ export function living(m) {
   }
   screen(m, 3420, 1338, 6950, 1670, 90)
   box(3470, 2020, 6950, 121, 94, 1460, dark, 'metal', 12)
-  const art = group(7560, 1710, 7070, -90)
-  for (let j = 0; j < 3; j++) {
-    const x = (j - 1) * 715
-    box(x, 0, 0, 673, 933, 30, '#decab6', 'fabric', 3, art)
-    box(x + 120, 0, 19, 76, 924, 8, '#957662', 'wood', 0, art)
-    ball(x - 44, 164 * (j % 2 ? 1 : -1), 28, 355, 392, 10, j === 1 ? '#805a44' : '#a9866f', 'plain', art)
-    box(x - 189, 0, 36, 185, 927, 8, '#ece0cf', 'fabric', 0, art)
-  }
+  triptych(m)
   rod(7500, 1430, 5520, 8, 1450, dark, 'metal')
-  ball(7440, 1920, 5520, 123, 123, 123, '#ffe7bb', 'light', m.lamp('Бра гостиной'))
+  rod(7516, 879, 5520, 12, 93, dark, 'metal', undefined, [0, 0, 90])
+  rod(7439, 1948, 5520, 82, 37, dark, 'metal', undefined, undefined, 68, 31)
+  ball(7440, 1912, 5520, 135, 95, 135, '#ffe7bb', 'light', m.lamp('Бра гостиной'))
   pipe(
     [
       [7540, 1810, 5520],
@@ -134,7 +99,7 @@ export function office(m) {
     clothes: true,
   })
   box(1548, 2740, 4151, 3095, 308, 628, '#e1d7cd', 'wall')
-  sofa(m, 515, 6275, 2000, 1030, 90, '#c8b296', ['#53423a', '#594541', '#db9046', '#dc914b'])
+  sofa(m, 515, 6275, 2000, 1030, 90, '#b9ab98', ['#534745', '#534548', '#d5912e', '#e4a048'])
   rug(m, 1600, 6170, 1500, 1945)
   air(m, 2972, 2450, 5010, -90)
   screen(m, 3021, 1300, 6220, 970, -90)
@@ -184,7 +149,11 @@ export function office(m) {
   screen(m, 2850, 1115, 7810, 666, -90)
   box(0, 934, -188, 66, 300, 45, dark, 'metal', 4, desk)
   box(0, 788, 104, 385, 15, 158, '#393636', 'metal', 5, desk)
-  chair(m, 1895, 7810, 90, bone)
+  for (let row = 0; row < 5; row++)
+    for (let k = 0; k < 15; k++) box((k - 7) * 24, 797, 55 + 24 * row, 21, 5, 21, '#63605c', 'plain', 0, desk)
+  ball(-294, 799, 94, 67, 43, 117, '#bdb7ad', 'plain', desk)
+  box(-294, 820, 81, 5, 6, 24, dark, 'metal', 0, desk)
+  loungeChair(m, 1895, 7810, 90, true)
   for (let x = 0; x < 8; x++) rod(2780 + x * 13, 890, 6990, 6, 1720, '#dedcd2', 'metal')
   const swing = group(755, 0, 7940)
   rod(0, 2609, 0, 13, 425, dark, 'metal', swing)
@@ -241,26 +210,21 @@ export function bedroom(m) {
   box(0, 542, 1396, 1646, 188, 1540, '#534e50', 'fabric', 88, bed)
   bedding(m, bed)
   for (const s of [-1, 1]) {
-    pillow(m, bed, s * 389, 781, 355, 751, 507, 246, '#e4d7cc', [-22, 0, -s * 5])
-    pillow(m, bed, s * 272, 780, 551, 518, 431, 198, '#635956', [-21, 0, s * 7])
+    pillow(m, bed, s * 389, 799, 347, 751, 515, 266, '#e4d7cc', [-22, 0, -s * 5])
+    pillow(m, bed, s * 302, 810, 601, 555, 476, 212, '#564b49', [-21, 0, s * 7], 'velvet')
+
     box(s * 1365, 1420, 12, 375, 2840, 32, '#bab5a7', 'mirror', 0, bed)
     grooves(m, bed, s * 1010, 1430, 29, 312, 2840, '#b49982', 15)
   }
-  box(0, 1800, 26, 1595, 1040, 54, '#efe6d9', 'fabric', 11, bed)
-  for (let j = 0; j < 28; j++) {
-    const r = 94 + j * 13
-    m.pipe(
-      Array.from({ length: 18 }, (_, k) => [
-        286 + r * Math.cos(k * 0.185),
-        1800 + r * Math.sin(k * 0.185),
-        56,
-      ]),
-      3,
-      '#bca98f',
-      'wood',
-      bed,
-    )
-  }
+  headboardArt(m, bed)
+  pillow(m, bed, 17, 769, 794, 478, 284, 172, '#8e8581', [-14, -8, 6], 'check')
+  // Небольшая настольная лампа с янтарным основанием.
+  const bedside = m.lamp('Лампа на тумбе', 11153, 546, 3690)
+  rod(0, 12, 0, 74, 20, gold, 'metal', bedside)
+  ball(0, 121, 0, 134, 209, 134, '#bb8d63', 'glass', bedside)
+  rod(0, 158, 0, 11, 308, gold, 'metal', bedside)
+  rod(0, 332, 0, 122, 139, '#b3a08d', 'light', bedside, undefined, 103, 36)
+  rod(0, 263, 0, 121, 4, '#ffe9c9', 'light', bedside)
   for (const z of [3579, 5862])
     cabinet(m, {
       x: 11198,
@@ -275,7 +239,9 @@ export function bedroom(m) {
       name: 'Прикроватная тумба',
       color: '#d2c4b7',
     })
-  ball(11110, 1490, 5850, 231, 123, 207, '#ffeaca', 'light', m.lamp('Подвес у кровати'))
+  rod(11110, 1490, 5850, 139, 98, '#ffeaca', 'light', m.lamp('Подвес у кровати'), undefined, 138, 40)
+  rod(11110, 1550, 5850, 38, 28, dark, 'metal')
+  rod(11110, 2877, 5850, 73, 28, gold, 'metal')
   rod(11110, 2180, 5850, 4, 1360, gold, 'metal')
   const g = group(8150, 0, 5900, 90)
   box(0, 758, 0, 1200, 42, 700, '#d1bfa9', 'wood', 4, g)
@@ -294,7 +260,8 @@ export function bedroom(m) {
     name: 'Ящик туалетного столика',
     color: '#decfc3',
   })
-  chair(m, 8780, 5770, -90, bone)
+  const [left, near, right, far] = pieces.seat
+  chair(m, (left + right) / 2, (near + far) / 2, -90, bone)
   screen(m, 7841, 1370, 4670, 1100, 90)
   m.pipe(
     [
@@ -308,5 +275,7 @@ export function bedroom(m) {
   const deskLamp = m.lamp('Лампа у столика')
   rod(8160, 1480, 6290, 68, 124, dark, 'metal', deskLamp, [0, 0, 25], 35)
   rod(8188, 1422, 6290, 62, 6, '#ffe9c3', 'light', deskLamp, [0, 0, 25])
-  plant(m, m.scene, 10972, 0, 6390, 1.58)
+  const [x0, z0, x1, z1] = pieces.plantStand
+  plantStand(m, (x0 + x1) / 2, (z0 + z1) / 2)
+  stillLife(m, g)
 }

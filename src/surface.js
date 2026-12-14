@@ -28,7 +28,12 @@ export const finish = {
   throw: 21,
   leaf: 22,
   fruit: 23,
+  velvet: 24,
+  linen: 25,
+  check: 26,
+  duvet: 27,
 }
+export const lightCapacity = 25
 function noise() {
   let seed = 111
   const array = new Uint8Array(256 * 256 * 4)
@@ -67,7 +72,7 @@ const fragmentShader = `
  uniform vec2 lampIndex[8];
  uniform vec4 windows[8];
  uniform float openness[8],paneHalfHeight[8];
- uniform float lights[24],day,plan;
+ uniform float lights[${lightCapacity}],day,plan;
  uniform vec4 accents[24];
  uniform vec2 accentIndex[8];
  uniform sampler2D walnutMap,walnutNRMap,oakMap,oakNRMap,marbleMap,marbleNRMap;
@@ -136,40 +141,72 @@ const fragmentShader = `
    float relief=0.;
    if(kind==1||kind==4){
       if(kind==4){
-        uv=p/4.42;
-        base*=mix(1.,texture2D(floorMap,uv).r/.458,.78);
+        uv=p/3.4;
+        vec3 timber=texture2D(floorMap,uv).rgb/vec3(.573,.435,.302);
+        base=vec3(.666,.541,.422)*mix(vec3(1.),timber,.81);
         nr=texture2D(floorNRMap,uv).rgb;
         relief=.84;
       }else if(base.r<.69){
-        uv=p.yx/vec2(2.46,1.32);
-        base*=mix(1.,texture2D(walnutMap,uv).r/.435,1.28);
+        uv=ta.y>.7 ? p.yx/vec2(1.75,1.1) : p.yx/vec2(1.77,1.25);
+        vec3 walnut=texture2D(walnutMap,uv).rgb/vec3(.447,.431,.412);
+        base=mix(base,vec3(.42,.349,.28),.48)*mix(vec3(1.),walnut,1.85);
+        base*=.98+.045*n(p*vec2(47.,1.4))+.053*n(p*vec2(137.,1.6));
         nr=texture2D(walnutNRMap,uv).rgb;
-        relief=.48;
+        relief=.53;
       }else{
-        uv=p.yx/vec2(2.32,1.58);
-        base*=mix(1.,texture2D(oakMap,uv).r/.81,1.29);
+        uv=p.yx/vec2(1.82,1.07);
+        base*=mix(vec3(1.),texture2D(oakMap,uv).rgb/vec3(.882,.796,.70),1.49);
         nr=texture2D(oakNRMap,uv).rgb;
         relief=.63;
       }
-      spec=kind==4?.128:.068;
-   }else if(kind==2||kind==17||kind==18||kind==20||kind==21){
-      uv=p/(kind==18?.79:.54);
+      spec=kind==4?.104:.072;
+   }else if(kind==2||kind==17||kind==18||kind==20||kind==21||kind==24||kind==25||kind==26||kind==27){
+      uv=p/(kind==18?.79:kind==25?.36:.52);
       nr=texture2D(woolNRMap,uv).rgb;
-      relief=kind==21?.56:.35;
-      if(kind==21){
-         base*=.98+.058*cos(p.y*636.)+.08*n(p*132.);
+      vec3 fibers=texture2D(woolMap,uv).rgb;
+      relief=kind==21?.72:kind==24?.12:kind==25?.57:.35;
+      if(kind==25||kind==26){
+        base*=1.+(fibers.g-.659)*2.65+.062*n(p*82.)+.06*rough;
+        if(kind==26){
+           vec2 st=p/.013;
+           float pattern=sin(st.x*3.14159)*sin(st.y*3.14159);
+           float anti=smoothstep(.35,1.1,max(fwidth(st.x),fwidth(st.y)));
+           float ink=mix(mix(.39,1.08,smoothstep(-.13,.14,pattern+.19*sin((st.x-st.y)*11.))),.716,anti);
+           base*=i==3&&col.r<.82?.92+.48*(ink-.73):ink;
+        }
+      }else if(kind==24){
+         base*=1.+3.*(fibers.b-.29)+.15*n(p*6.)+.095*n(p*85.);
+         spec=.034;
+      }else{
+         base*=mix(1.,fibers.r/.462,.84);
       }
-      base*=mix(1.,texture2D(woolMap,uv).r/.462,.74);
+      if(kind==21){
+         vec2 weave=p*vec2(161.,182.);
+         float stripe=sin(weave.x+abs(fract(weave.y*.094)-.5)*7.)*.5+.5;
+         base*=.97+.19*rough+.11*n(p*107.)-.20*stripe*(1.-smoothstep(.006,.011,fwidth(p.x)));
+      }
+      if(kind==27){
+         vec2 diamonds=abs(fract(p*vec2(11.,13.))-.5);
+         float dist=diamonds.x+diamonds.y;
+         base*=1.+.105*cos(dist*24.)*(1.-smoothstep(.043,.21,fwidth(dist)));
+      }
       if(kind==17)base*=.9+.08*cos(p.x*650.);
       if(kind==18){
-        float stain=n(p*2.7)+.7*n(p*8.)+.42*n(p*33.)+.36*n(p*80.);
-        if(i==6)base*=.94+.08*stain;
+        vec2 st=pos.xz-(i==4?vec2(1.6,6.17):vec2(5.38,7.03));
+        float fuzz=n(st*228.)+.68*n(st*90.)+.49*n(st*39.);
+        if(i==6)base*=.858+.09*n(p*vec2(17.,.98))+.12*fuzz;
         else{
-          float bands=n(p*vec2(.6,2.1))+.58*stain;
-          base=mix(base,vec3(.237,.18,.2),smoothstep(-.19,.47,bands));
-          base=mix(base,vec3(.75,.49,.31),smoothstep(.18,.52,-bands+.75*stain));
+          st*=i==4?vec2(1.9,1.17):vec2(1.);
+          vec2 b=st+vec2(.073,.086)*fuzz+.079*vec2(n(st*8.),n(st*4.2));
+          float dry=n(st*vec2(1.3,142.))+.55*n(st*vec2(51.,2.));
+          float gray=length((b-vec2(-.42,-.19))*vec2(.77,1.14))-.52;
+          float ochre=length((b-vec2(.57,.25))*vec2(1.1,.84))-.56;
+          float ink=min(max(abs(b.x+.84)-.108,abs(b.y+.075)-.8),max(abs(b.x+.57)-.54,abs(b.y+.57)-.101));
+          base=mix(vec3(.837,.798,.775),vec3(.493,.464,.486),1.-smoothstep(-.16,.19,gray+.14*dry));
+          base=mix(base,vec3(.666,.469,.32),1.-smoothstep(-.2,.15,ochre+.18*dry));
+          base=mix(base,vec3(.182,.155,.184),1.-smoothstep(-.06,.062,ink+.105*dry+.053*fuzz));
+          base*=.97+.24*fuzz+.16*rough+.13*dry;
         }
-        base*=1.+.21*rough;
       }
    }else if(kind==8||kind==15){
       uv=p/1.53;
@@ -178,20 +215,31 @@ const fragmentShader = `
       base*=mix(1.,texture2D(plasterMap,uv).r/.644,kind==8?.235:1.28);
       if(kind==15)base*=1.-.31*grid(p+vec2(.5,.0),vec2(.8,.6),.0015);
    }else if(kind==3||kind==9||kind==10||kind==13){
-      uv=p/2.1;
+      uv=p/2.;
       nr=texture2D(marbleNRMap,uv).rgb;
-      relief=.083;
-      base*=mix(1.,texture2D(marbleMap,uv).r/.548,kind==10?.48:.29);
+      relief=.046;
       if(kind==10&&base.r<.29&&pos.y<.46){
-         float vein=texture2D(marbleMap,p/1.2).r;
-         base+=vec3(.51,.46,.39)*(1.-smoothstep(.20,.33,vein));
+         float vein=texture2D(marbleMap,p/1.64).b;
+         base=vec3(.119,.104,.096)+.12*vein+vec3(.52,.49,.451)*smoothstep(.40,.62,vein);
+         base+=vec3(.344,.297,.243)*(1.-smoothstep(.09,.164,vein));
+      }else if((kind==10&&base.r>.72)||kind==3){
+         vec2 st=p/(kind==3?1.57:1.82);
+         float stone=texture2D(marbleMap,st).g;
+         float quartz=texture2D(marbleMap,st*1.35+.3).r;
+         float gold=(1.-smoothstep(.47,.67,stone))*.69;
+         vec3 vein=mix(vec3(.58,.51,.49),vec3(.799,.584,.302),smoothstep(.27,.59,quartz));
+         base=mix(base,vec3(.864,.849,.832),kind==3?.72:.69);
+         base=mix(base,vein,gold);
+         base*=1.+(stone-.712)*.88+(quartz-.542)*(kind==3?.23:.53);
+         if(kind==3)base*=1.-.21*grid(p+vec2(.33,.5),vec2(.6,1.2),.0014);
+      }else{
+        base*=mix(1.,texture2D(marbleMap,uv).r/.548,kind==10?.23:.13);
       }
-      if(kind==3)base*=1.-.28*grid(p+vec2(.33,.5),vec2(.6,1.2),.0014);
       if(kind==9||kind==13){
         vec2 tile=vec2(.075,.6);
-        base*=1.+.18*n(floor(p/tile))-.26*grid(p,tile,.0015);
+        base*=1.+.118*n(floor(p/tile))-.18*grid(p,tile,.0015);
       }
-      spec=kind==10?.155:.072;
+      spec=kind==10?.164:.108;
    }else if(kind==22){
       base*=.86+.58*n(p*14.)+.23*n(p*145.);
       spec=.084;
@@ -223,7 +271,7 @@ const fragmentShader = `
    float skyFactor=pane.w/(1.+skyDistance*.56);
    float sun=skyDay*(.044+min(.48,skyFactor)*(.40+visibility.b*(.62*facing+.09)));
    // Компенсация экспозиции при одновременном свете из окна и от светильников.
-   float exposure=(i==7)?1.:1.-.134*on*skyDay-.05*on*skyDay*step(1.25,pane.w);
+   float exposure=(i==7)?1.:1.-.15*on*skyDay-.026*on*skyDay*step(1.25,pane.w);
 
    vec3 r=reflect(-v,norm);
    float local=0.,highlight=0.;
@@ -251,11 +299,29 @@ const fragmentShader = `
    }
    // Затенение от соседних поверхностей, отражённый свет пола и прохладный свет неба.
    ao*=.59+.41*visibility.r;
+   // Плавное затенение на мягком сиденье вдоль спинки, под подушками и у канта.
+   if(kind==25&&(i==3||i==4)){
+     float back=i==3?7.575-pos.x:pos.x;
+     float width=i==3?1.23:1.;
+     float span=abs(pos.z-(i==3?7.06:6.275));
+     if(back>=0.&&back<1.04&&span<width&&pos.y<.80){
+       float edge=min(abs(span-width+.136),span);
+       float between=1.-smoothstep(.0,.046,edge);
+       float shadow=(1.-smoothstep(.26,.64,back))*(1.-smoothstep(.51,.68,pos.y));
+       ao*=1.-.28*shadow-.18*between*(1.-smoothstep(.46,.59,pos.y));
+     }
+   }
+   if((kind==26||kind==24)&&(i==3||i==4)&&pos.y>.42){
+      ao*=.69+.31*smoothstep(.48,.65,pos.y);
+   }
+   if((kind==24||kind==25||kind==26)&&i==6&&pos.y>.56){
+      ao*=.66+.34*smoothstep(.62,.79,pos.y);
+   }
    float up=.035*norm.y+.025*norm.x-.018*norm.z;
    vec3 ambient=vec3(.118,.132,.178)+skyDay*vec3(.128,.133,.154);
    if(i==7)ambient=vec3(.25,.21,.18);
    vec3 lit=ambient+vec3(.88,.947,1.)*sun;
-   lit+=on*(vec3(.259,.233,.223)+vec3(.438,.376,.321)*local*(.21+.79*visibility.g));
+   lit+=on*(vec3(.229,.219,.213)+vec3(.376,.354,.335)*local*(.21+.79*visibility.g));
    if(i==7)lit+=vec3(.046,.036,.022)*local;
    // Кухню и гостиную объединяет открытый проход. Ближние лампы соседней
    // зоны дают рассеянный свет, пока дальняя часть помещения темнее.
@@ -270,7 +336,7 @@ const fragmentShader = `
      vec4 emitter=accents[j];
      vec3 delta=emitter.xyz-pos;
      float power=lights[int(emitter.w)];
-     lit+=power*vec3(.451,.367,.284)*spot(delta,norm);
+     lit+=power*vec3(.408,.358,.305)*spot(delta,norm);
      highlight+=power*pow(max(dot(normalize(delta),r),0.),42.)/(1.+dot(delta,delta));
    }
    vec3 ray=normalize(vec3(.39,.66,1.));
@@ -303,7 +369,11 @@ const fragmentShader = `
    if(kind==22)color+=vec3(.055,.078,.018)*fresnel*skyDay;
    if(kind==7)color=mix(base*.23,base*1.4,lights[int(info.z+.5)]);
    if(kind==16)color=base*(.90+.18*norm.y+.14*cos(pos.y*22.+pos.x*4.)+.06*rough);
-   if(kind==2)color+=base*.21*fresnel*lit;
+   if(kind==2||kind==25||kind==26)color+=base*.21*fresnel*lit;
+   if(kind==24){
+     color+=vec3(.28,.256,.214)*lit*pow(1.-clamp(dot(norm,v),0.,1.),2.3);
+     color*=.95+.13*norm.y;
+   }
    if(kind!=7&&kind!=16)color=max(vec3(0.),(color-.36)*1.062+.353);
 
    if(kind!=7&&kind!=16){vec3 peak=max(color-.76,vec3(0.)); color=min(vec3(.76),color)+peak/(1.+peak*4.);}
@@ -338,7 +408,7 @@ export function finishes() {
     windows: { value: windows },
     paneHalfHeight: { value: paneHalfHeight },
     openness: { value: Array(8).fill(1) },
-    lights: { value: Array(24).fill(1) },
+    lights: { value: Array(lightCapacity).fill(1) },
     accents: { value: Array.from({ length: 24 }, () => new T.Vector4()) },
     accentIndex: { value: Array.from({ length: 8 }, () => new T.Vector2()) },
     day: { value: 1 },

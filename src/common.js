@@ -1,3 +1,4 @@
+import { diningChair } from './upholstery.js'
 import { basin, backrest } from './forms.js'
 import { cabinet, carcass, sliding, front, grooves, plant } from './joinery.js'
 import { pieces, diners } from './plan.js'
@@ -251,9 +252,15 @@ export function kitchen(m) {
     ])
     pipe(line, 1.15, '#afada3')
   }
-  rod(5745, 2365, 3890, 175, 600, milk, 'plain', m.roof)
+  for (let i = 0; i < 8; i++) {
+    box(5650 + i * 26, 937, 4108, 13, 1.4, 2, '#b3a79c', 'plain')
+    if (i === 2 || i === 5) box(5650 + i * 26, 937, 4108, 2, 1.4, 13, '#b3a79c', 'plain')
+  }
+  rod(5745, 2365, 3890, 175, 600, milk, 'plain', m.roof, undefined, 175, 48)
+  rod(5745, 2064, 3890, 169, 8, '#423d38', 'metal', m.roof, undefined, 169, 48)
   rod(5745, 2062, 3890, 157, 8, '#928a7d', 'metal', m.roof)
   zone(2, m.roof)
+  for (let i = -5; i <= 5; i++) box(5745, 2056, 3890 + i * 7, 188, 4, 3, '#454139', 'metal', 0, m.roof)
   const light = m.lamp('Вытяжка')
   for (const dz of [-76, 76]) rod(5745, 2056, 3890 + dz, 27, 6, '#ffeabf', 'light', light)
   zone(2)
@@ -289,12 +296,13 @@ export function kitchen(m) {
     rod(x + offset, y + 39, z, 5, 4, '#58672f', 'plain')
   }
   const table = group(5445, 743, 4300)
-  box(0, 0, 700, 900, 60, 1400, '#805d42', 'wood', 12, table)
+  box(0, 0, 700, 900, 60, 1400, '#8e745c', 'wood', 5, table)
   const extension = action(table, 'Обеденный стол', 'sz', 600 / 1400)
   extension.bounds = [-450, -30, 0, 450, 30, 1400]
   extension.verbs = ['Разложить', 'Сложить']
-  box(5445, 355, 5200, 396, 719, 480, '#78553e', 'wood', 18)
-  for (const [cx, cz] of diners) chair(m, cx, cz, cx < 5000 ? 90 : -90, '#285c3e')
+  box(5445, 357, 5150, 57, 714, 850, '#78604b', 'wood', 3)
+  box(5445, 357, 5350, 574, 714, 54, '#78604b', 'wood', 3)
+  for (const [cx, cz] of diners) diningChair(m, cx, cz, cx < 5000 ? 90 : -90)
   // Композиция из полых керамических ваз на обеденном столе.
   for (let j = 0; j < 3; j++) {
     const c = ['#283328', '#eee7d6', '#3a2c25'][j]

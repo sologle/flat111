@@ -1,12 +1,13 @@
 {
   "name": "flat111",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "private": true,
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/*.test.js",
     "check:browser": "node tests/browser.mjs",
+    "check:motion": "node tests/motion.mjs",
     "format": "prettier --write src tests tools build.mjs package.json"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { lightCapacity } from '../src/surface.js'
 import { crc32, deflateSync } from 'node:zlib'
 import { apartment } from '../src/scene.js'
 import { bakeLight } from './light.js'
@@ -15,7 +16,7 @@ function chunk(type, payload) {
 // В PNG храним раздельно видимость окружения, верхнего света и окна.
 // Без цветового профиля, чтобы браузер не менял численные коэффициенты.
 export function lightImage() {
-  const { atlas } = apartment({ uniforms: { lights: { value: Array(24) } } })
+  const { atlas } = apartment({ uniforms: { lights: { value: Array(lightCapacity) } } })
   const { width, height } = atlas
   const rgb = bakeLight(atlas)
   const stride = width * 3

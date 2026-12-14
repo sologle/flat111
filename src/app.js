@@ -59,7 +59,8 @@ async function start() {
     mapScale = 1,
     restRatio = 1,
     flightStart = 0,
-    hoverFrame = 0
+    hoverFrame = 0,
+    looking = false
   const leafs = actions.filter((a) => a.door),
     entry = leafs[0]
   const goals = uniforms.lights.value.slice()
@@ -381,6 +382,7 @@ async function start() {
     help: manual,
     act: () => (mode === 'entrance' ? enter() : perform(pick(innerWidth / 2, innerHeight / 2).a)),
     look(dx, dy) {
+      looking = true
       yaw += dx * 0.004
       pitch = clamp(pitch + dy * 0.004, -1.37, 1.22)
       pointed = undefined
@@ -449,8 +451,9 @@ async function start() {
     const dt = Math.min(0.062, Math.max(0, elapsed))
     const lightStep = reduced ? 1 : Math.min(0.2, Math.max(0, elapsed))
     last = now
-    let animate = false,
+    let animate = looking,
       dirty = false
+    looking = false
     for (const a of actions) {
       const target = +a.open
       if (a.t === target) continue
@@ -508,6 +511,7 @@ async function start() {
       pitch = -0.082 - 0.084 * turn
       camera.position.y = 1290 + w * 284
       if (flight >= 2.95) {
+        dirty = true
         switchMode('walk')
         notify('Потяните, чтобы осмотреться. Нажмите на пол, чтобы подойти.', 4400)
       }
@@ -534,7 +538,7 @@ async function start() {
     sun((dirty && mode !== 'flight') || mode === 'entrance', mode)
     reflect(camera, mode === 'walk' ? room : -1)
     if (mode === 'plan') renderer.render(scene, map)
-    else if (animate && elapsed > 0.09) renderer.render(scene, camera)
+    // От движения зависит разрешение, но тени и цвет рисуем одним способом.
     else shade(scene, camera)
     if (mode === 'walk' && !animate) updateFocus()
     else if (mode === 'walk') {

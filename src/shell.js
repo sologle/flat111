@@ -70,8 +70,8 @@ export function shell(m) {
     box(mid, (3000 + h + sill) / 2, z + 110, w, 3000 - h - sill, 220, plaster, 'wall', 0, roof)
     box(mid, 1490, z + 260, w + 800, 3910, 24, '#c7e4f8', 'outside')
     const edges = i === 4 ? [0, 650, 1515, 2374, w] : [0, w * 0.26, w * 0.7, w]
-    for (const dx of edges) box(a + dx, sill + h / 2, z + 70, 65, h, 89, '#837265', 'plain', 5)
-    for (const y of [sill + 24, sill + h - 25, sill + h * 0.25]) box(mid, y, z + 70, w, 54, 76, '#8e8073')
+    for (const dx of edges) box(a + dx, sill + h / 2, z + 70, 65, h, 89, '#635549', 'plain', 5)
+    for (const y of [sill + 24, sill + h - 25, sill + h * 0.25]) box(mid, y, z + 70, w, 54, 76, '#6c6056')
     for (const s of [-1, 1]) box(mid + 270 * s, sill + 1060, z + 17, 18, 176, 25, '#aba79f', 'metal', 5)
     if (i === 3 || i === 4 || i === 6) {
       box(mid, 2, z - 120, 1510, 5, 205, '#635a53', 'metal')
@@ -92,7 +92,7 @@ function curtains(m, i, z, left, right) {
     act.delta = span / 2 / width - 1
     act.verbs = ['Задёрнуть', 'Раздвинуть']
     curtain(m, drape, s, width, h, fabric)
-    curtain(m, g, s, span / 2, h, '#fffaef', true)
+    curtain(m, g, s, (span - (i === 6 ? 620 : 450)) / 2, h, '#fffaef', true)
   }
 }
 export const lightPoints = [
@@ -159,8 +159,8 @@ export function electrical(m) {
     const g = m.lamp('Основной свет', 0, 0, 0, false)
     for (const [x, z] of list) {
       const y = ceilingHeight(i, x)
-      rod(x, y - 11, z, 47, 24, '#504f48', 'metal', g)
-      rod(x, y - 24, z, 37, 5, '#fff2c8', 'light', g)
+      rod(x, y - 20, z, 47, 40, '#302d2b', 'metal', g)
+      rod(x, y - 41, z, 34, 5, '#fff2c8', 'light', g)
     }
   })
   zone(4, roof)

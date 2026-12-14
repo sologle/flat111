@@ -73,3 +73,9 @@ test('Площадь покрытия с дверными проёмами бл�
   console.log('Покрытие пола, м²', area.toFixed(3))
   assert.ok(Math.abs(area - 75.9) < 0.2)
 })
+
+test('Стойка с растениями у кровати перекрывает только своё место у окна', () => {
+  const world = space()
+  assert.equal(world.free(11012, 6369), false)
+  assert.ok(route(world, rooms[6].at, [10100, 6400]))
+})

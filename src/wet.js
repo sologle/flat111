@@ -1,3 +1,4 @@
+import { toiletries } from './decor.js'
 import { basin } from './forms.js'
 import { cabinet, carcass, plant, front } from './joinery.js'
 const china = '#faf7f1',
@@ -36,6 +37,10 @@ function shower(m, x, z, s) {
   m.rod(x, 1610, z, 15, 1440, ink, 'metal')
   m.rod(x, 2310, z + 175 * s, 15, 350, ink, 'metal', undefined, [90, 0, 0])
   m.rod(x, 2285, z + 345 * s, 142, 27, ink, 'metal')
+  for (const sign of [-1, 1]) {
+    m.rod(x + sign * 116, 987, z - 28 * s, 23, 61, ink, 'metal', undefined, [90, 0, 0])
+    m.rod(x + sign * 157, 987, z, 34, 32, '#655749', 'metal', undefined, [0, 0, 90])
+  }
   m.rod(x, 987, z, 34, 314, ink, 'metal', undefined, [0, 0, 90])
   m.pipe(
     [
@@ -58,6 +63,8 @@ export function wet(m) {
   box(1110, 50, 3143, 1110, 100, 14, linen, 'slab')
   box(505, 36, 1950, 900, 72, 854, china, 'slab', 32)
   shower(m, 458, 1610, 1)
+  box(739, 1075, 1606, 279, 13, 141, ink, 'metal', 3)
+  toiletries(m, 739, 1082, 1606)
   toilet(m, 507, 2730)
   cabinet(m, {
     x: 1370,
@@ -73,6 +80,7 @@ export function wet(m) {
   })
   box(1370, 735, 1740, 600, 45, 450, china, 'stone')
   tap(m, 1370, 1565)
+  toiletries(m, 1523, 758, 1583)
   box(1370, 1560, 1536, 583, 944, 26, '#ffedc8', 'light', 8, m.lamp('Подсветка зеркала'))
   box(1370, 1560, 1547, 576, 926, 42, ink, 'metal', 19)
   box(1370, 1560, 1572, 557, 903, 16, china, 'mirror')
@@ -113,6 +121,7 @@ export function wet(m) {
   })
   box(7833, 736, 300, 1627, 52, 510, '#d5c7b9', 'stone')
   tap(m, 8050, 127)
+  toiletries(m, 8446, 763, 263)
   rod(8050, 1560, 83, 568, 24, '#ffe7c0', 'light', m.lamp('Подсветка зеркала'), [90, 0, 0], 568, 52)
   rod(8050, 1560, 105, 550, 27, china, 'mirror', undefined, [90, 0, 0], 550, 52)
   const shelf = group(7234, 1035, 181)

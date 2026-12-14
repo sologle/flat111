@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { finishes } from '../src/surface.js'
+import { finishes, lightCapacity } from '../src/surface.js'
 import { apartment } from '../src/scene.js'
 import { bakeLight } from '../tools/light.js'
 
-const { scene, atlas } = apartment({ uniforms: { lights: { value: Array(24) } } })
+const { scene, atlas } = apartment({ uniforms: { lights: { value: Array(lightCapacity) } } })
 test('Каждая неподвижная поверхность получает координаты карты в пределах текстуры', () => {
   let mapped = 0
   scene.traverse((obj) => {

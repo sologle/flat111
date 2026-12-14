@@ -1,3 +1,4 @@
+import { lightCapacity } from '../src/surface.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -5,7 +6,7 @@ import { apartment } from '../src/scene.js'
 import { doors } from '../src/plan.js'
 const material = new T.MeshBasicMaterial({ side: T.DoubleSide })
 const { actions, scene } = apartment({
-  uniforms: { lights: { value: Array(24) } },
+  uniforms: { lights: { value: Array(lightCapacity) } },
   opaque: material,
   glass: material,
 })
@@ -119,4 +120,37 @@ test('Если открыть план посреди анимации, двер
     assert.equal(blocksView(mode, 'walk', ...from, leaf.obstacle(1)), true)
   }
   assert.equal(blocksView('plan', 'entrance', ...from, leaf.obstacle(1)), false)
+})
+
+test('Настольная лампа в спальне управляется отдельно от подвеса и потолка', () => {
+  const lamps = actions.filter((a) => a.room === 6 && !a.rocker && a.light !== undefined)
+  const bedside = lamps.find((a) => a.name === 'Лампа на тумбе')
+  assert.ok(bedside.accent)
+  assert.ok(lamps.every((a) => a === bedside || a.light !== bedside.light))
+})
+
+test('Оба ящика туалетного столика проходят над спинкой кресла', () => {
+  const drawers = actions.filter((a) => a.name === 'Ящик туалетного столика')
+  assert.equal(drawers.length, 2)
+  const triangle = new T.Triangle()
+  for (const a of drawers) {
+    const sweep = new T.Box3().setFromObject(a.g)
+    a.target[a.prop] = a.base + a.delta
+    sweep.expandByObject(a.g)
+    a.target[a.prop] = a.base
+    // За передним краем столешницы проверяем весь объём хода ящика.
+    sweep.min.x = 8501
+    assert.ok(sweep.max.x > 8800)
+    scene.traverse((mesh) => {
+      if (!mesh.isMesh || mesh.userData.action) return
+      const { index, attributes, boundingBox } = mesh.geometry
+      if (!sweep.intersectsBox(boundingBox.clone().applyMatrix4(mesh.matrixWorld))) return
+      for (let i = 0; i < index.count; i += 3) {
+        triangle.a.fromBufferAttribute(attributes.position, index.getX(i)).applyMatrix4(mesh.matrixWorld)
+        triangle.b.fromBufferAttribute(attributes.position, index.getX(i + 1)).applyMatrix4(mesh.matrixWorld)
+        triangle.c.fromBufferAttribute(attributes.position, index.getX(i + 2)).applyMatrix4(mesh.matrixWorld)
+        if (sweep.intersectsTriangle(triangle)) assert.fail('На пути ящика стоит мебель')
+      }
+    })
+  }
 })

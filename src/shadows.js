@@ -42,7 +42,9 @@ export function contact(renderer) {
     depthTexture: new T.DepthTexture(1, 1),
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
-    samples: Math.min(2, renderer.capabilities.maxSamples),
+    // Цвет и глубина всегда попадают в текстуры одного кадра. Отдельное
+    // копирование сглаженной глубины давало силуэты при поворотах на телефоне.
+    samples: 0,
   })
   const uniforms = {
     colorMap: { value: target.texture },
@@ -95,6 +97,22 @@ export function contact(renderer) {
     fragmentShader: `
       varying vec2 coord;
       uniform sampler2D colorMap,ao;
+      float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+      // Сглаживаем контрастные края по цвету вдоль границы, сохраняя фактуру.
+      vec3 smoothEdge(vec2 st,vec2 pixel){
+        vec3 center=texture2D(colorMap,st).rgb;
+        float nw=luma(texture2D(colorMap,st+pixel*vec2(-.65,.65)).rgb);
+        float ne=luma(texture2D(colorMap,st+pixel*.65).rgb);
+        float sw=luma(texture2D(colorMap,st-pixel*.65).rgb);
+        float se=luma(texture2D(colorMap,st+pixel*vec2(.65,-.65)).rgb);
+        float low=min(min(nw,ne),min(sw,se)),high=max(max(nw,ne),max(sw,se));
+        if(high-low<max(.046,high*.14))return center;
+        vec2 dir=vec2((nw+ne)-(sw+se),(nw+sw)-(ne+se));
+        dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+.046),vec2(-4.),vec2(4.))*pixel;
+        vec3 pair=.5*(textureLod(colorMap,st-dir*.17,0.).rgb+textureLod(colorMap,st+dir*.17,0.).rgb);
+        vec3 outer=.5*pair+.25*(textureLod(colorMap,st-dir*.5,0.).rgb+textureLod(colorMap,st+dir*.5,0.).rgb);
+        return mix(center,luma(outer)<low||luma(outer)>high?pair:outer,.8);
+      }
       void main(){
         vec2 stepSize=vec2(1.25)/vec2(textureSize(ao,0));
         float value=texture2D(ao,coord).r*2.;
@@ -103,7 +121,7 @@ export function contact(renderer) {
           value+=texture2D(ao,coord+offset*stepSize).r;
           value+=texture2D(ao,coord+offset*stepSize*(i==0||i==3?vec2(1.,0.):vec2(0.,1.))).r;
         }
-        vec3 color=texture2D(colorMap,coord).rgb*value*.1;
+        vec3 color=smoothEdge(coord,stepSize/1.25)*value*.1;
         // Свет от ламп рассеивается вблизи ярких участков. Грубые уровни
         // текстуры дают мягкое свечение без ещё одного рендера геометрии.
         vec3 glow=textureLod(colorMap,coord,3.).rgb*.64+textureLod(colorMap,coord,4.6).rgb*.36;

@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // Сетка ткани с общей нормалью на сгибах, у которой можно показать и изнанку.
-function sheet(cols, rows, sample, reverse = false) {
+export function sheet(cols, rows, sample, reverse = false) {
   const positions = [],
     indices = []
   for (let j = 0; j <= rows; j++)
@@ -64,17 +64,19 @@ function blanketPoint(u, v, top) {
     5 * Math.sin(16 * u + 8 * v) + 2.5 * Math.cos(45 * u - 9 * v) + 6 * Math.cos(21 * v + Math.sin(u * 11))
   const fall = top ? 358 : 267
   const hem = top ? 11 * Math.cos(6.283 * v) * Math.exp(-5 * Math.min(v, 1 - v)) : 0
-  const y = (top ? 681 : 657) - fall * drop + crease + hem
+  const pleat = Math.sin(9 * v + 2 * u) + 0.71 * Math.sin(22 * v - u * 4)
+  const ridge = Math.exp(-(((v - 0.69 + 0.057 * Math.sin(7 * u)) / 0.043) ** 2)) * 19
+  const y = (top ? 687 + ridge + 7 * pleat : 655) - fall * drop + crease + hem
   const z = top
-    ? 1223 + 657 * v + 53 * along + 10 * Math.cos(12 * u + 2 * v)
+    ? 1145 + 752 * v + 74 * along + 10 * Math.cos(12 * u + 2 * v)
     : 650 + 1504 * v + 9 * Math.sin(9 * u)
   return [x + s * drop * wave * 18, y, z]
 }
 export function bedding(m, g) {
   const duvet = (u, v) => blanketPoint(u, v, false)
   const throwPoint = (u, v) => blanketPoint(u, v, true)
-  m.shape(sheet(82, 40, duvet, true), 0, 0, 0, '#504c50', 'fabric', g)
-  m.shape(sheet(82, 44, throwPoint, true), 0, 0, 0, '#8a7a74', 'throw', g)
+  m.shape(sheet(82, 40, duvet, true), 0, 0, 0, '#504c50', 'duvet', g)
+  m.shape(sheet(82, 44, throwPoint, true), 0, 0, 0, '#766664', 'throw', g)
   for (const v of [0, 1]) {
     // Небольшой подворот закрывает зазор между слоями текстиля.
     for (const top of [false, true]) {
@@ -84,7 +86,7 @@ export function bedding(m, g) {
         const dx = Math.abs(x) > 785 ? Math.sign(x) * f * (top ? 57 : 29) : 0
         return [x - dx, y - height * f, z + (v ? 1 : -1) * Math.sin(f * Math.PI) * (top ? 7 : 22)]
       }
-      m.shape(sheet(82, 6, turn, v === 1), 0, 0, 0, top ? '#796c65' : '#534e50', top ? 'throw' : 'fabric', g)
+      m.shape(sheet(82, 6, turn, v === 1), 0, 0, 0, top ? '#796c65' : '#534e50', top ? 'throw' : 'duvet', g)
     }
     const hem = Array.from({ length: 83 }, (_, j) => throwPoint(j / 82, v))
     m.pipe(hem, 6, '#746460', 'fabric', g)
@@ -97,7 +99,7 @@ export function bedding(m, g) {
         [
           [x, y, z],
           [x + s * 4, y - 15, z + 2],
-          [x + s * 2, y - 39 + 8 * Math.sin(j), z + 4 * Math.sin(j * 4)],
+          [x + s * 2, y - 73 + 12 * Math.sin(j), z + 4 * Math.sin(j * 4)],
         ],
         2.65,
         '#75645c',
