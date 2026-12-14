@@ -139,7 +139,20 @@ export function kitchen(m) {
       for (const tray of trays) sliding(m, tray, door, 'Полка холодильника', 537, 545)
   }
   const base = group(5450, 0, 2300)
-  carcass(m, base, 1290, 855, 565, 0)
+  carcass(m, base, 1290, 855, 565, 0, ivory, [], false)
+  pipe(
+    [
+      [5720, 765, 2310],
+      [5720, 540, 2310],
+      [5720, 530, 2155],
+      [5720, 460, 2110],
+      [5720, 415, 2000],
+    ],
+    23,
+    '#8e8b81',
+  )
+  rod(5720, 702, 2310, 42, 102, '#625f5a', 'metal')
+
   const dw = group(-418, 78, 300, 0, base)
   action(dw, 'Посудомоечная машина', 'rx', Math.PI * 0.49).bounds = [-215, 0, -14, 215, 755, 14]
   box(0, 388, 0, 443, 769, 23, ivory, 'wood', 2, dw)
@@ -231,8 +244,12 @@ export function kitchen(m) {
     [-90, 98, 70],
     [95, 0, 108],
   ]) {
-    rod(5745 + dx, 938, 3890 + dz, r, 2, '#817976', 'metal')
-    rod(5745 + dx, 940, 3890 + dz, r - 3, 2, black, 'metal')
+    const line = Array.from({ length: 44 }, (_, j) => [
+      5745 + dx + r * Math.cos((j * 2 * Math.PI) / 43),
+      937.5,
+      3890 + dz + r * Math.sin((j * 2 * Math.PI) / 43),
+    ])
+    pipe(line, 1.15, '#afada3')
   }
   rod(5745, 2365, 3890, 175, 600, milk, 'plain', m.roof)
   rod(5745, 2062, 3890, 157, 8, '#928a7d', 'metal', m.roof)
@@ -240,15 +257,37 @@ export function kitchen(m) {
   const light = m.lamp('Вытяжка')
   for (const dz of [-76, 76]) rod(5745, 2056, 3890 + dz, 27, 6, '#ffeabf', 'light', light)
   zone(2)
-  rod(4725, 982, 3900, 93, 110, '#eee8dc', 'glass', undefined, undefined, 165)
+  rod(4725, 981, 3900, 93, 110, '#d7e3de', 'glass', undefined, undefined, 165, 42)
+  rod(4725, 929, 3900, 84, 9, '#a89685', 'metal')
+  for (let i = 0; i < 24; i++) {
+    const a = (2 * Math.PI * i) / 24
+    pipe(
+      [
+        [4725 + 89 * Math.cos(a), 931, 3900 + 89 * Math.sin(a)],
+        [4725 + 163 * Math.cos(a), 1035, 3900 + 163 * Math.sin(a)],
+      ],
+      1.3,
+      '#ecddca',
+      'glass',
+    )
+  }
+
   const rim = Array.from({ length: 37 }, (_, j) => [
     4725 + 165 * Math.cos((j * Math.PI) / 18),
     1037,
     3900 + 165 * Math.sin((j * Math.PI) / 18),
   ])
   pipe(rim, 3, '#e6d9cd', 'metal')
-  for (let j = 0; j < 7; j++)
-    ball(4725 + 89 * Math.sin(j), 992 + (j % 3) * 39, 3900 + 77 * Math.cos(j), 83, 79, 80, '#eb7d15')
+  for (let i = 0; i < 8; i++) {
+    const theta = (i * Math.PI) / 3
+    const radius = i < 6 ? 86 : 39
+    const x = 4725 + radius * Math.cos(theta),
+      z = 3900 + radius * Math.sin(theta)
+    const y = i < 6 ? 989 : i === 6 ? 1059 : 1063
+    const offset = i === 7 ? -64 : 0
+    ball(x + offset, y, z, 82, 80, 84, i % 2 ? '#e59029' : '#de731c', 'fruit')
+    rod(x + offset, y + 39, z, 5, 4, '#58672f', 'plain')
+  }
   const table = group(5445, 743, 4300)
   box(0, 0, 700, 900, 60, 1400, '#805d42', 'wood', 12, table)
   const extension = action(table, 'Обеденный стол', 'sz', 600 / 1400)
@@ -256,20 +295,20 @@ export function kitchen(m) {
   extension.verbs = ['Разложить', 'Сложить']
   box(5445, 355, 5200, 396, 719, 480, '#78553e', 'wood', 18)
   for (const [cx, cz] of diners) chair(m, cx, cz, cx < 5000 ? 90 : -90, '#285c3e')
+  // Композиция из полых керамических ваз на обеденном столе.
   for (let j = 0; j < 3; j++) {
-    const h = [210, 270, 190][j]
-    rod(
-      5310 + j * 145,
-      775 + h / 2,
-      4940 + 70 * Math.cos(j),
-      57,
-      h,
-      j === 1 ? milk : black,
-      'plain',
-      undefined,
-      undefined,
-      24,
-    )
+    const c = ['#283328', '#eee7d6', '#3a2c25'][j]
+    const g = group(5260 + j * 177, 774, 5010 + [72, -9, 24][j], [-21, 12, 39][j])
+    const factor = [0.72, 1.1, 0.9][j]
+    g.scale.setScalar(factor)
+    const points = Array.from({ length: 31 }, (_, i) => {
+      const a = (i * Math.PI) / 15
+      return [69 * Math.sin(a), 119 + 83 * Math.cos(a), 6 * Math.cos(2 * a)]
+    })
+    pipe(points, 39, c, 'stone', g)
+    rod(0, 16, 0, 63, 32, c, 'stone', g, undefined, 52)
+    rod(0, 231, 6, 36, 64, c, 'stone', g, undefined, 28)
+    rod(0, 264, 6, 21, 3, '#392d22', 'plain', g)
   }
   zone(3, m.roof)
   const pendant = m.lamp('Свет над столом')

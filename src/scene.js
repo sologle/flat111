@@ -17,6 +17,6 @@ export function apartment(paints) {
   bedroom(m)
   wet(m)
   electrical(m)
-  m.bake()
+  m.atlas = m.bake()
   return m
 }

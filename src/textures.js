@@ -6,8 +6,14 @@ export async function loadTextures() {
   const entries = await Promise.all(
     Object.entries(BUNDLED_MAPS).map(async ([name, uri]) => {
       const t = await loader.loadAsync(uri)
-      t.wrapS = t.wrapT = T.RepeatWrapping
-      t.anisotropy = 4
+      if (name === 'bakedMap') {
+        t.flipY = false
+        t.minFilter = T.LinearFilter
+        t.generateMipmaps = false
+      } else if (name !== 'skyMap') {
+        t.wrapS = t.wrapT = T.RepeatWrapping
+        t.anisotropy = 4
+      }
       return [name, { value: t }]
     }),
   )

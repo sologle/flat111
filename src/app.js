@@ -73,6 +73,7 @@ async function start() {
     }
     uniforms.accentIndex.value[i].set(start, nextEmitter)
   })
+  const curtains = actions.filter((a) => a.name === 'Штора')
   const lit = (id) => !!goals[id] || accent[id].some((a) => goals[a.light])
   const { body } = document,
     labels = $('labels')
@@ -446,6 +447,7 @@ async function start() {
     frame = 0
     const elapsed = (now - last) / 1000
     const dt = Math.min(0.062, Math.max(0, elapsed))
+    const lightStep = reduced ? 1 : Math.min(0.2, Math.max(0, elapsed))
     last = now
     let animate = false,
       dirty = false
@@ -478,7 +480,7 @@ async function start() {
       const v = uniforms.lights.value,
         delta = goals[i] - v[i]
       if (delta) {
-        v[i] += Math.sign(delta) * Math.min(Math.abs(delta), dt * 4)
+        v[i] += Math.sign(delta) * Math.min(Math.abs(delta), lightStep * 4)
         animate = true
       }
     }
@@ -486,9 +488,13 @@ async function start() {
       if (a.rocker) {
         a.g.rotation.x = (0.5 - uniforms.lights.value[a.light]) * 0.19
       }
+    const daylight = uniforms.openness.value
+    daylight.fill(1)
+    for (const a of curtains) daylight[a.room] -= 0.44 * glide(a.t)
+    daylight[2] = daylight[0] = daylight[3]
     const diff = day - uniforms.day.value
     if (diff) {
-      uniforms.day.value += Math.sign(diff) * Math.min(Math.abs(diff), dt * 1.9)
+      uniforms.day.value += Math.sign(diff) * Math.min(Math.abs(diff), lightStep * 1.9)
       animate = true
     }
     if (mode === 'flight') {

@@ -1,3 +1,4 @@
+import { bedding } from './cloth.js'
 import { pillow } from './forms.js'
 import { cabinet, books, plant, screen, grooves, carcass, front } from './joinery.js'
 import { chair } from './common.js'
@@ -9,10 +10,10 @@ const bone = '#ece1d1',
 export function cushions(m, g, colors, width = 404, y = 637) {
   colors.forEach((c, j) => {
     const x = (j - (colors.length - 1) / 2) * (width * 0.92)
-    pillow(m, g, x, y - 18, -119, width * 1.03, width * 0.98, 179, c, [
+    pillow(m, g, x, y - 13, -95, width * 1.12, width * 1.06, 188, c, [
       -16 - j * 3,
       j * 7 - 10,
-      (-1) ** j * 12,
+      (-1) ** j * (11 + j * 2),
     ])
   })
 }
@@ -22,8 +23,25 @@ function sofa(m, x, z, w, d, a, c, colors) {
   box(0, 125, 0, w - 90, 155, d - 130, '#5d503e', 'wood', 38, g)
   box(0, 252, 0, w, 259, d, c, 'fabric', 54, g)
   box(0, 525, -d / 2 + 128, w - 45, 517, 243, c, 'fabric', 68, g, [-5, 0, 0])
-  for (let i = 0; i < 3; i++)
-    box(((w - 313) * (i - 1)) / 3, 408, 74, (w - 329) / 3, 192, d - 196, c, 'fabric', 65, g)
+  for (let i = 0; i < 3; i++) {
+    const cx = ((w - 313) * (i - 1)) / 3,
+      sw = (w - 329) / 3
+    box(cx, 408, 74, sw, 192, d - 196, c, 'fabric', 49, g)
+    // Кант повторяет скругление подушки.
+    for (const y of [353, 466]) {
+      const points = []
+      for (let j = 0; j <= 32; j++) {
+        const theta = (Math.PI * j) / 16
+        const round = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.205)
+        points.push([
+          cx + (sw / 2 - 3) * round(Math.cos(theta)),
+          y,
+          74 + ((d - 196) / 2 - 3) * round(Math.sin(theta)),
+        ])
+      }
+      m.pipe(points, 3.8, c, 'fabric', g)
+    }
+  }
   for (const s of [-1, 1]) box(s * (w / 2 - 78), 427, 5, 156, 521, d - 48, c, 'fabric', 44, g)
   cushions(m, g, colors, 373, 687)
 }
@@ -34,11 +52,15 @@ export function living(m) {
   const { zone, group, box, rod, ball, pipe } = m
   zone(3)
   rug(m, 5380, 7030, 2850, 2280)
-  sofa(m, 7075, 7060, 2460, 1000, -90, '#c4b8a4', ['#d99b58', '#e8dbbd', '#27614f', '#64645e'])
+  sofa(m, 7075, 7060, 2460, 1000, -90, '#b5aa9a', ['#cc914b', '#d2c8b7', '#275640', '#66645e'])
   chair(m, 4385, 8030, 137, '#eadac0', 1.23)
   const table = group(5640, 0, 7180)
   rod(0, 386, 0, 429, 44, '#392f2a', 'stone', table, undefined, 429, 48)
-  for (let i = 0; i < 3; i++) box(0, 191, 0, 645, 381, 18, gold, 'metal', 1, table, [0, i * 60, 0])
+  for (let i = 0; i < 3; i++) {
+    const support = group(0, 0, 0, i * 60, table)
+    for (const dx of [-305, 305]) box(dx, 190, 0, 15, 359, 20, gold, 'metal', 3, support)
+    for (const y of [26, 361]) box(0, y, 0, 619, 16, 20, gold, 'metal', 3, support)
+  }
   box(51, 429, 47, 211, 37, 310, bone, 'plain', 2, table, [0, 17, 0])
   box(39, 454, 34, 196, 16, 287, dark, 'plain', 2, table, [0, 17, 0])
   const tv = group(3320, 0, 6950, 90)
@@ -216,10 +238,8 @@ export function bedroom(m) {
   box(0, 287, 1081, 1762, 171, 2162, '#ddd0c0', 'fabric', 46, bed)
   box(0, 588, 88, 1762, 889, 160, '#d1c1ad', 'fabric', 70, bed)
   box(0, 471, 1159, 1600, 255, 2000, '#efebe4', 'fabric', 102, bed)
-  box(0, 548, 1396, 1677, 213, 1540, '#534e50', 'fabric', 90, bed)
-  box(0, 588, 1580, 1740, 196, 635, '#756966', 'fabric', 93, bed, [0, 2, 0])
-  for (let j = 0; j < 12; j++)
-    box(4, 681, 1322 + j * 42, 1725, 23, 19, '#897a77', 'fabric', 8, bed, [0, 2, 0])
+  box(0, 542, 1396, 1646, 188, 1540, '#534e50', 'fabric', 88, bed)
+  bedding(m, bed)
   for (const s of [-1, 1]) {
     pillow(m, bed, s * 389, 781, 355, 751, 507, 246, '#e4d7cc', [-22, 0, -s * 5])
     pillow(m, bed, s * 272, 780, 551, 518, 431, 198, '#635956', [-21, 0, s * 7])

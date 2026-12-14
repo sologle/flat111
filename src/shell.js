@@ -1,5 +1,9 @@
+import { curtain } from './cloth.js'
 import { rooms, walls, floors, glazing } from './plan.js'
 const plaster = '#e6dfd0'
+export function ceilingHeight(room, x) {
+  return room === 2 && x >= 7575 ? 2890 : rooms[room].h
+}
 export function shell(m) {
   const { box, zone, roof } = m
   for (const [a, b, c, d, i] of floors) {
@@ -22,7 +26,7 @@ export function shell(m) {
       floor(7149, d, true)
     } else floor(b, d, tile)
     zone(i, roof)
-    const h = i === 2 && a >= 7575 ? 2890 : rooms[i].h
+    const h = ceilingHeight(i, a)
     box((a + c) / 2, h + 160, (b + d) / 2, c - a + 1, 320, d - b + 1, '#faf6ee', 'wall')
   }
   for (const [a, b, c, d, i] of walls) {
@@ -79,7 +83,7 @@ export function shell(m) {
 function curtains(m, i, z, left, right) {
   const h = rooms[i].h - 25,
     span = right - left
-  const fabric = i === 3 ? '#ae9680' : i === 4 ? '#b8b2a1' : '#9f927d'
+  const fabric = i === 3 ? '#988679' : i === 4 ? '#9e9589' : '#86786e'
   for (const s of [-1, 1]) {
     const g = m.group(s === -1 ? left : right, 0, z - 128)
     const width = i === 4 ? 330 : span * 0.23
@@ -87,27 +91,11 @@ function curtains(m, i, z, left, right) {
     const act = m.action(drape, 'Штора', 'sx', 0)
     act.delta = span / 2 / width - 1
     act.verbs = ['Задёрнуть', 'Раздвинуть']
-    const n = 20
-    for (let j = 0; j < n; j++) {
-      const offset = (-s * (j + 0.5) * width) / n
-      m.box(offset, h / 2 + 6, Math.cos(j * 2.15) * 29, width / n + 19, h, 78, fabric, 'fabric', 18, drape)
-    }
-    for (let j = 0; j < 20; j++)
-      m.box(
-        (-s * (j + 0.5) * span) / 40,
-        h / 2 + 7,
-        83 + 20 * Math.sin(j * 1.7),
-        span / 40 + 14,
-        h,
-        7,
-        '#fcf9eb',
-        'glass',
-        0,
-        g,
-      )
+    curtain(m, drape, s, width, h, fabric)
+    curtain(m, g, s, span / 2, h, '#fffaef', true)
   }
 }
-const lights = [
+export const lightPoints = [
   [
     [2830, 1550],
     [3630, 1550],
@@ -166,11 +154,11 @@ function switchAt(m, i, x, z, angle, y = 1010, fixture) {
 }
 export function electrical(m) {
   const { box, rod, roof, zone } = m
-  lights.forEach((list, i) => {
+  lightPoints.forEach((list, i) => {
     zone(i, roof)
     const g = m.lamp('Основной свет', 0, 0, 0, false)
     for (const [x, z] of list) {
-      const y = i === 2 && x > 7575 ? 2890 : rooms[i].h
+      const y = ceilingHeight(i, x)
       rod(x, y - 11, z, 47, 24, '#504f48', 'metal', g)
       rod(x, y - 24, z, 37, 5, '#fff2c8', 'light', g)
     }

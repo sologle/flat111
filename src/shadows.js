@@ -18,7 +18,7 @@ export function sunlight(renderer, scene, uniforms) {
     vertexShader: `
       attribute vec3 props;
       void main(){
-        gl_Position=(props.x==11. || props.x==6.)?vec4(3.,3.,3.,1.):projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_Position=(props.x==11. || props.x==6. || props.x==19.)?vec4(3.,3.,3.,1.):projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
   })
@@ -40,6 +40,8 @@ export function sunlight(renderer, scene, uniforms) {
 export function contact(renderer) {
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
     samples: Math.min(2, renderer.capabilities.maxSamples),
   })
   const uniforms = {
@@ -101,7 +103,16 @@ export function contact(renderer) {
           value+=texture2D(ao,coord+offset*stepSize).r;
           value+=texture2D(ao,coord+offset*stepSize*(i==0||i==3?vec2(1.,0.):vec2(0.,1.))).r;
         }
-        gl_FragColor=vec4(texture2D(colorMap,coord).rgb*value*.1,1.);
+        vec3 color=texture2D(colorMap,coord).rgb*value*.1;
+        // Свет от ламп рассеивается вблизи ярких участков. Грубые уровни
+        // текстуры дают мягкое свечение без ещё одного рендера геометрии.
+        vec3 glow=textureLod(colorMap,coord,3.).rgb*.64+textureLod(colorMap,coord,4.6).rgb*.36;
+        color+=max(vec3(0.),glow-.76)*.27;
+        float brightness=dot(color,vec3(.2126,.7152,.0722));
+        color=mix(vec3(brightness),color,.94);
+        vec2 coordFromCenter=coord-.5;
+        color*=1.02-.145*dot(coordFromCenter,coordFromCenter);
+        gl_FragColor=vec4(color,1.);
       }
     `,
   })

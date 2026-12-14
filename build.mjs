@@ -1,7 +1,8 @@
+import { lightImage } from './tools/atlas.js'
 import { build } from 'esbuild'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 const input = async (path) => readFile(path, 'utf8')
-const images = {}
+const images = { bakedMap: 'data:image/png;base64,' + lightImage().toString('base64') }
 for (const name of await readdir('src/maps')) {
   if (!name.endsWith('.webp')) continue
   images[name.slice(0, -5) + 'Map'] =

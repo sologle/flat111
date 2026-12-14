@@ -13,6 +13,30 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],
 })
 const issues = []
+// Свет измеряем по самой сцене, без панелей и подписей. В исходном
+// ракурсе гостиной штор в кадре нет, меняется только освещённость.
+async function brightness(page) {
+  const shot = await page.screenshot({ clip: { x: 50, y: 215, width: 290, height: 315 } })
+  return page.evaluate(
+    async (src) => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = 32
+      canvas.height = 32
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, 32, 32)
+      const rgb = ctx.getImageData(0, 0, 32, 32).data
+      let total = 0
+      for (let i = 0; i < rgb.length; i += 4)
+        total += 0.2126 * rgb[i] + 0.7152 * rgb[i + 1] + 0.0722 * rgb[i + 2]
+      return Math.round(total / 1024)
+    },
+    'data:image/png;base64,' + shot.toString('base64'),
+  )
+}
+
 async function verify(mobile) {
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 960, height: 600 },
@@ -141,6 +165,25 @@ async function verify(mobile) {
   await press('plan')
   await labels.nth(3)[action]()
   await settle()
+  if (mobile) {
+    await press('light')
+    await settle()
+    const natural = await brightness(page)
+    for (let i = 0; i < 2; i++) {
+      await press('items')
+      const curtain = item(/Штора/).nth(i)
+      assert.match(await curtain.innerText(), /Задёрнуть/)
+      await curtain[action]()
+      await settle()
+    }
+    const dim = await brightness(page)
+    await press('light')
+    await settle()
+    const lit = await brightness(page)
+    console.log('Яркость гостиной с открытыми шторами, с закрытыми и с лампами', natural, dim, lit)
+    assert.ok(natural > dim + 5, 'Задёрнутые шторы должны уменьшить дневной свет')
+    assert.ok(lit > dim + 5, 'Лампы должны осветить гостиную и при закрытых шторах')
+  }
   const before = await page.screenshot()
   if (mobile) {
     const cdp = await page.context().newCDPSession(page)

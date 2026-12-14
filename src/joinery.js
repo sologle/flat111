@@ -1,3 +1,4 @@
+import { leaf } from './cloth.js'
 import { rad } from './plan.js'
 const brass = '#b79565',
   liner = '#c7b097',
@@ -8,12 +9,13 @@ export function grooves(m, g, x, y, z, w, h, color, spacing = 22) {
     m.box(x - w / 2 + ((j + 0.5) * w) / count, y, z, (w / count) * 0.69, h, 10, color, 'wood', 0, g)
 }
 // Локальная ось +Z направлена из шкафа в комнату. Ноль по высоте у низа корпуса.
-export function carcass(m, g, w, h, d, count = 2, color = liner, moving = []) {
+export function carcass(m, g, w, h, d, count = 2, color = liner, moving = [], topPanel = true) {
   const { box } = m
   for (const sign of [-1, 1]) box(sign * (w / 2 - 9), h / 2, 0, 18, h, d, color, 'wood', 0, g)
   box(0, h / 2, -d / 2 + 6, w - 36, h - 20, 12, color, 'wood', 0, g)
   const shelves = []
   for (let j = 0; j <= count + 1; j++) {
+    if (!topPanel && j === count + 1) continue
     const y = 9 + ((h - 18) * j) / (count + 1)
     if (!moving.includes(j)) {
       box(0, y, 0, w - 36, 18, d - 10, edge, 'wood', 0, g)
@@ -166,7 +168,7 @@ export function plant(m, g, x, y, z, s = 1) {
   m.rod(0, 171, 0, 88, 4, '#423728', 'plain', pot)
   for (let i = 0; i < 15; i++) {
     const a = i * 2.39,
-      b = 130 + (i % 5) * 30
+      b = 49 + (i % 5) * 20
     const dx = Math.cos(a) * b,
       dz = Math.sin(a) * b,
       h = 310 + (i % 7) * 60
@@ -181,11 +183,9 @@ export function plant(m, g, x, y, z, s = 1) {
       'plain',
       pot,
     )
-    m.ball(dx, h, dz, 82, 190, 20, ['#52653c', '#7e884c', '#43553d', '#586c4c'][i % 4], 'plain', pot, [
-      36,
-      a * 57,
-      -41,
-    ])
+    const tone = ['#355535', '#71834a', '#4c622f', '#536b38'][i % 4]
+    leaf(m, pot, dx, h, dz, a, 150 + (i % 4) * 19, tone)
+    if (i % 3 === 0) leaf(m, pot, dx, h, dz, a + 1.5, 138, tone)
   }
 }
 export function screen(m, x, y, z, w, angle) {
