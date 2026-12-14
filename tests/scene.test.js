@@ -1,0 +1,122 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { apartment } from '../src/scene.js'
+import { doors } from '../src/plan.js'
+const material = new T.MeshBasicMaterial({ side: T.DoubleSide })
+const { actions, scene } = apartment({
+  uniforms: { lights: { value: Array(24) } },
+  opaque: material,
+  glass: material,
+})
+test('Детали с петлями и направляющими возвращаются в исходное положение', () => {
+  const leaves = actions.filter((a) => a.delta)
+  assert.ok(leaves.length >= 85)
+  for (const a of leaves) {
+    const before = new T.Box3().setFromObject(a.g)
+    assert.ok(!before.isEmpty(), a.name)
+    a.target[a.prop] += a.delta
+    const after = new T.Box3().setFromObject(a.g)
+    assert.ok(after.min.toArray().every(Number.isFinite), a.name)
+    assert.ok(!after.equals(before), a.name)
+    a.target[a.prop] = a.base
+    assert.ok(new T.Box3().setFromObject(a.g).equals(before))
+  }
+  console.log('Подвижных деталей', leaves.length)
+})
+test('Отдельное управление лампами, семь комнат, доступные выключатели', () => {
+  const groups = new Set(actions.filter((a) => a.light !== undefined).map((a) => a.light))
+  assert.ok(groups.size >= 18)
+  for (let i = 0; i < 7; i++) assert.ok(groups.has(i))
+  console.log('Групп освещения', groups.size)
+})
+test('Телевизоры и монитор не висят в прихожей и за дверью', () => {
+  scene.updateMatrixWorld(true)
+  const raycaster = new T.Raycaster()
+  function visible(origin, dir) {
+    raycaster.set(new T.Vector3(...origin), new T.Vector3(...dir))
+    const hit = raycaster.intersectObjects(scene.children, true)[0]
+    return [Math.round(hit.point.x), hit.object.geometry.attributes.props.getX(hit.face.a)]
+  }
+  assert.deepEqual(visible([5300, 1338, 6950], [-1, 0, 0]), [3443, 5])
+  assert.deepEqual(visible([1870, 1115, 7810], [1, 0, 0]), [2828, 5])
+  assert.deepEqual(visible([9290, 1370, 4670], [-1, 0, 0]), [7864, 5])
+})
+test('Размер и сторона открытия дверей в модели соответствуют плану', () => {
+  const leaves = actions.filter((a) => a.door)
+  assert.equal(doors.length, leaves.length)
+  for (const [i, d] of doors.entries()) {
+    const a = leaves[i]
+    for (const t of [0, 0.5, 1]) {
+      a.target[a.prop] = a.base + a.delta * t
+      const xyz = a.g.localToWorld(new T.Vector3(d.width, 0, 0))
+      const [x, z, r, w] = a.obstacle(t)
+      assert.ok(Math.abs(xyz.x - x - w * Math.cos((r * Math.PI) / 180)) < 1e-5)
+      assert.ok(Math.abs(xyz.z - z + w * Math.sin((r * Math.PI) / 180)) < 1e-5)
+    }
+    a.target[a.prop] = a.base
+  }
+})
+
+test('Клавиши на стенах доступны, в каждой зоне есть выключатель основного света', () => {
+  const keys = actions.filter((a) => a.rocker)
+  assert.ok(keys.length >= 13)
+  assert.deepEqual([...new Set(keys.map((a) => a.light).filter((n) => n < 7))].sort(), [0, 1, 2, 3, 4, 5, 6])
+  for (const a of keys) {
+    const p = a.g.localToWorld(new T.Vector3(0, 0, 0))
+    const dir = a.g.getWorldDirection(new T.Vector3())
+    const ray = new T.Raycaster(p.clone().addScaledVector(dir, 375), dir.negate())
+    assert.equal(ray.intersectObjects(scene.children, true)[0].object.userData.action?.name, a.name, a.name)
+  }
+})
+test('Выдвинуть полку можно после открытия фасада, видны поверхность и содержимое', () => {
+  const trays = actions.filter((a) => a.behind)
+  assert.ok(trays.length >= 5)
+  for (const a of trays) {
+    assert.ok(a.behind.delta)
+    assert.ok(a.delta > 200)
+    assert.equal(a.axis, 'pz')
+    assert.ok(a.g.children[0].geometry.attributes.position.count > 36)
+  }
+})
+
+test('Уровни мебели в готовой сцене, мм', () => {
+  scene.updateMatrixWorld(true)
+  const check = (x, z, expected, name) => {
+    const ray = new T.Raycaster(new T.Vector3(x, 1300, z), new T.Vector3(0, -1, 0))
+    const hit = ray.intersectObjects(scene.children, true)[0]
+    assert.equal(Math.round(hit.point.y), expected, name)
+  }
+  check(4990, 3840, 924, 'Остров')
+  check(5190, 5400, 773, 'Стол')
+  check(5550, 5800, 0, 'Проход')
+  check(6770, 6950, 504, 'Сиденье дивана')
+  check(9190, 1540, 559, 'Поверхность воды')
+})
+
+test('У спинки стула верх виден снаружи', () => {
+  const ray = new T.Raycaster(new T.Vector3(4484, 1000, 4590), new T.Vector3(0, -1, 0))
+  const hit = ray.intersectObjects(scene.children, true)[0]
+  assert.ok(hit.point.y > 830 && hit.face.normal.y > 0.9)
+})
+
+test('У штор подписаны реальные действия', () => {
+  const curtains = actions.filter((a) => a.name === 'Штора')
+  assert.equal(curtains.length, 6)
+  for (const a of curtains) {
+    assert.ok(a.delta > 0)
+    assert.deepEqual(a.verbs, ['Задёрнуть', 'Раздвинуть'])
+  }
+})
+test('Если открыть план посреди анимации, дверь не займёт место возврата', async () => {
+  const { blocksView, space } = await import('../src/walk.js')
+  const leaf = actions.find((a) => a.name === 'Дверь в гостевой санузел')
+  const from = [2350, 2730]
+  assert.ok(space([leaf.obstacle(0)]).free(...from))
+  assert.equal(space([leaf.obstacle(1)]).free(...from), false)
+  for (const mode of ['walk', 'plan']) {
+    assert.equal(blocksView(mode, 'walk', ...from, leaf.obstacle(0)), false)
+    assert.equal(blocksView(mode, 'walk', ...from, leaf.obstacle(1)), true)
+  }
+  assert.equal(blocksView('plan', 'entrance', ...from, leaf.obstacle(1)), false)
+})
