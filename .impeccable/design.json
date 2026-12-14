@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T18:33:28+00:00",
+  "title": "Design System: Квартира 111",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Светлое золото",
+        "tonalRamp": [
+          "oklch(15% 0.0165 88.0)",
+          "oklch(26% 0.0337 88.0)",
+          "oklch(38% 0.0509 88.0)",
+          "oklch(49% 0.0637 88.0)",
+          "oklch(61% 0.0749 88.0)",
+          "oklch(72% 0.0712 88.0)",
+          "oklch(84% 0.0539 88.0)",
+          "oklch(95% 0.0195 88.0)"
+        ]
+      },
+      "position": {
+        "role": "secondary",
+        "displayName": "Зелёный ориентир",
+        "tonalRamp": [
+          "oklch(15% 0.0147 174.7)",
+          "oklch(26% 0.0300 174.7)",
+          "oklch(38% 0.0454 174.7)",
+          "oklch(49% 0.0568 174.7)",
+          "oklch(61% 0.0668 174.7)",
+          "oklch(72% 0.0634 174.7)",
+          "oklch(84% 0.0481 174.7)",
+          "oklch(95% 0.0174 174.7)"
+        ]
+      },
+      "focus": {
+        "role": "secondary",
+        "displayName": "Янтарный фокус",
+        "tonalRamp": [
+          "oklch(15% 0.0280 73.6)",
+          "oklch(26% 0.0572 73.6)",
+          "oklch(38% 0.0864 73.6)",
+          "oklch(49% 0.1080 73.6)",
+          "oklch(61% 0.1271 73.6)",
+          "oklch(72% 0.1207 73.6)",
+          "oklch(84% 0.0915 73.6)",
+          "oklch(95% 0.0330 73.6)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Тёмный текст",
+        "tonalRamp": [
+          "oklch(15% 0.0021 124.9)",
+          "oklch(26% 0.0043 124.9)",
+          "oklch(38% 0.0065 124.9)",
+          "oklch(49% 0.0081 124.9)",
+          "oklch(61% 0.0095 124.9)",
+          "oklch(72% 0.0090 124.9)",
+          "oklch(84% 0.0068 124.9)",
+          "oklch(95% 0.0025 124.9)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Молочный фон",
+        "tonalRamp": [
+          "oklch(15% 0.0021 93.6)",
+          "oklch(26% 0.0043 93.6)",
+          "oklch(38% 0.0064 93.6)",
+          "oklch(49% 0.0080 93.6)",
+          "oklch(61% 0.0095 93.6)",
+          "oklch(72% 0.0090 93.6)",
+          "oklch(84% 0.0068 93.6)",
+          "oklch(95% 0.0025 93.6)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Угольная панель",
+        "tonalRamp": [
+          "oklch(15% 0.0016 107.0)",
+          "oklch(26% 0.0034 107.0)",
+          "oklch(38% 0.0051 107.0)",
+          "oklch(49% 0.0064 107.0)",
+          "oklch(61% 0.0075 107.0)",
+          "oklch(72% 0.0071 107.0)",
+          "oklch(84% 0.0054 107.0)",
+          "oklch(95% 0.0019 107.0)"
+        ]
+      },
+      "room": {
+        "role": "neutral",
+        "displayName": "Метка комнаты",
+        "tonalRamp": [
+          "oklch(15% 0.0020 107.0)",
+          "oklch(26% 0.0041 107.0)",
+          "oklch(38% 0.0061 107.0)",
+          "oklch(49% 0.0077 107.0)",
+          "oklch(61% 0.0090 107.0)",
+          "oklch(72% 0.0086 107.0)",
+          "oklch(84% 0.0065 107.0)",
+          "oklch(95% 0.0023 107.0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Заголовок",
+        "purpose": "Справка и список предметов"
+      },
+      "body": {
+        "displayName": "Текст",
+        "purpose": "Основной текст"
+      },
+      "action": {
+        "displayName": "Вход",
+        "purpose": "Главное действие у двери"
+      },
+      "label": {
+        "displayName": "Подпись",
+        "purpose": "Кнопки на панелях"
+      }
+    },
+    "shadows": [
+      {
+        "name": "action",
+        "value": "0 6px 21px #140e0838",
+        "purpose": "Вход и возврат"
+      },
+      {
+        "name": "position",
+        "value": "0 2px 6px #0005",
+        "purpose": "Положение на плане"
+      }
+    ],
+    "motion": [
+      {
+        "name": "enter",
+        "value": "2.95s",
+        "purpose": "Проход в прихожую"
+      },
+      {
+        "name": "arrow",
+        "value": "0.28s",
+        "purpose": "Сдвиг стрелки входа"
+      },
+      {
+        "name": "hover",
+        "value": "0.18s",
+        "purpose": "Смена цвета"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "max-width-touch",
+        "value": "760px"
+      },
+      {
+        "name": "max-width-compact",
+        "value": "620px"
+      },
+      {
+        "name": "max-height-short",
+        "value": "500px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Вход",
+      "kind": "button",
+      "refersTo": "enter",
+      "description": "Переход с площадки в прихожую.",
+      "html": "<button class=\"ds-enter\"> Войти в квартиру <svg viewBox=\"0 0 24 24\"><path d=\"M4 12h16m-6-6 6 6-6 6\" /></svg> </button>",
+      "css": ".ds-enter{display:flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:600 15px/1.45 \"Trebuchet MS\",Arial,sans-serif;letter-spacing:-0.012em;transition:background .18s,color .18s,transform .15s;padding:0 27px 0 30px;border-radius:40px;gap:26px;box-shadow:0 6px 21px #140e0838;background:var(--paper,#fffdf6);color:var(--ink,#252722);font-size:17px;min-height:60px}.ds-enter svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-enter:focus-visible{outline:3px solid #ecae56;outline-offset:3px}.ds-enter:active{transform:scale(.97)}@media(hover:hover){.ds-enter:hover{background:var(--accent,#fae3ac);color:var(--ink,#252722)}}.ds-enter svg{transition:transform .28s}@media(hover:hover){.ds-enter:hover svg{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.ds-enter,.ds-enter svg{transition:none}}"
+    },
+    {
+      "name": "Возврат",
+      "kind": "button",
+      "refersTo": "back",
+      "description": "Выход из плана.",
+      "html": "<button class=\"ds-back\">Вернуться к прогулке</button>",
+      "css": ".ds-back{display:flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:600 15px/1.45 \"Trebuchet MS\",Arial,sans-serif;letter-spacing:-0.012em;transition:background .18s,color .18s,transform .15s;padding:0 27px 0 30px;border-radius:40px;gap:26px;box-shadow:0 6px 21px #140e0838;background:var(--ink,#252722);color:var(--paper,#fffdf6);min-height:50px}.ds-back svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-back:focus-visible{outline:3px solid #ecae56;outline-offset:3px}.ds-back:active{transform:scale(.97)}@media(hover:hover){.ds-back:hover{background:var(--accent,#fae3ac);color:var(--ink,#252722)}}@media(prefers-reduced-motion:reduce){.ds-back,.ds-back svg{transition:none}}"
+    },
+    {
+      "name": "Навигация",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "План, полный экран и справка.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-navigation ds-plan\" title=\"Открыть план\" aria-label=\"Открыть план\"> <svg viewBox=\"0 0 24 24\"><path d=\"M9 21H3V3h18v18h-7M3 11h6V3m12 11h-7v-4\" /></svg><span>План</span> </button><button class=\"ds-navigation ds-full\" title=\"Во весь экран\" aria-label=\"Во весь экран\"> <svg viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5\" /></svg> </button><button class=\"ds-navigation ds-help\" title=\"Управление\" aria-label=\"Управление\"> <svg viewBox=\"0 0 24 24\"> <path d=\"M8 8a4.1 4.1 0 1 1 6 3.6c-1.6.8-2 1.4-2 3.1M12 19h.01\" stroke-width=\"2.3\" /> </svg> </button></nav>",
+      "css": ".ds-navigation{display:flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:600 15px/1.45 \"Trebuchet MS\",Arial,sans-serif;letter-spacing:-0.012em;transition:background .18s,color .18s,transform .15s;background:none;color:inherit;padding:0 12px;border-radius:26px;min-height:46px;min-width:46px}.ds-navigation svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-navigation:focus-visible{outline:3px solid #ecae56;outline-offset:3px}.ds-navigation:active{transform:scale(.97)}@media(hover:hover){.ds-navigation:hover{background:#ffffff20}}.ds-nav{display:inline-flex;gap:2px;background:var(--panel,rgba(30,30,26,.88));color:var(--paper,#fffdf6);padding:4px;border-radius:34px}.ds-plan{padding-inline:17px}@media(max-width:620px){.ds-plan span,.ds-full{display:none}.ds-plan{padding-inline:12px}}@media(prefers-reduced-motion:reduce){.ds-navigation,.ds-navigation svg{transition:none}}"
+    },
+    {
+      "name": "Комната",
+      "kind": "chip",
+      "refersTo": "room",
+      "description": "Переход с плана в комнату.",
+      "html": "<button class=\"ds-room\" aria-current=\"false\">Прихожая</button>",
+      "css": ".ds-room{display:flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:600 15px/1.45 \"Trebuchet MS\",Arial,sans-serif;letter-spacing:-0.012em;transition:background .18s,color .18s,transform .15s;border-radius:26px;min-height:39px;font-size:clamp(11px,1.3vw,15px);line-height:1.18;padding:5px 13px;background:#272722e8;color:var(--paper,#fffdf6)}.ds-room svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-room:focus-visible{outline:3px solid #ecae56;outline-offset:3px}.ds-room:active{transform:scale(.97)}@media(hover:hover){.ds-room:hover{background:var(--accent,#fae3ac);color:var(--ink,#252722)}}@media(prefers-reduced-motion:reduce){.ds-room,.ds-room svg{transition:none}}"
+    },
+    {
+      "name": "Текущая комната",
+      "kind": "chip",
+      "refersTo": "room-current",
+      "description": "Переход с плана в комнату.",
+      "html": "<button class=\"ds-room-current\" aria-current=\"true\">Прихожая</button>",
+      "css": ".ds-room-current{display:flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:600 15px/1.45 \"Trebuchet MS\",Arial,sans-serif;letter-spacing:-0.012em;transition:background .18s,color .18s,transform .15s;border-radius:26px;min-height:39px;font-size:clamp(11px,1.3vw,15px);line-height:1.18;padding:5px 13px;background:var(--accent,#fae3ac);color:var(--ink,#252722)}.ds-room-current svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-room-current:focus-visible{outline:3px solid #ecae56;outline-offset:3px}.ds-room-current:active{transform:scale(.97)}@media(hover:hover){.ds-room-current:hover{background:var(--accent,#fae3ac);color:var(--ink,#252722)}}@media(prefers-reduced-motion:reduce){.ds-room-current,.ds-room-current svg{transition:none}}"
+    },
+    {
+      "name": "Справка",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Окно управления с кнопкой закрытия.",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-top\"><h2>Как осмотреть квартиру</h2><button class=\"ds-dialog\" aria-label=\"Закрыть\"> <svg viewBox=\"0 0 24 24\"><path d=\"M5 5l14 14M19 5 5 19\" /></svg> </button></div><p>Потяните изображение, чтобы осмотреться. Нажмите на пол, чтобы подойти к выбранному месту.</p></section>",
+      "css": ".ds-dialog{display:flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:600 15px/1.45 \"Trebuchet MS\",Arial,sans-serif;letter-spacing:-0.012em;transition:background .18s,color .18s,transform .15s;min-height:46px;min-width:46px;padding:0 12px;border-radius:26px;background:none;color:inherit}.ds-dialog svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-dialog:focus-visible{outline:3px solid #ecae56;outline-offset:3px}.ds-dialog:active{transform:scale(.97)}@media(hover:hover){.ds-dialog:hover{background:#f6f1e4}}.ds-panel{font:15px/1.45 \"Trebuchet MS\",Arial,sans-serif;color:var(--ink,#252722);background:var(--paper,#fffdf6);border-radius:21px;padding:24px;max-width:382px}.ds-top{display:flex;justify-content:space-between;align-items:center}.ds-top h2{font-size:21px;letter-spacing:-.03em;margin:0}@media(prefers-reduced-motion:reduce){.ds-dialog,.ds-dialog svg{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "С порога",
+    "overview": "Квартира занимает весь экран. На площадке взгляд ведут свет бра, тёплая фактура ореха и рельефные цифры 111 на двери.\n\nВо время прогулки управление остаётся по краям. На плане та же модель видна сверху, поэтому знакомая мебель помогает узнать комнаты.",
+    "keyCharacteristics": [
+      "Один светлый вход по центру внизу.",
+      "Компактные тёмные панели поверх интерьера.",
+      "Названия комнат прямо на плане."
+    ],
+    "rules": [],
+    "dos": [
+      "**Да.** Оставляйте центр кадра свободным для обзора и выбора предметов.",
+      "**Да.** Сохраняйте доступные названия кнопок, когда видны только значки."
+    ],
+    "donts": [
+      "**Нет.** Не перекрывайте номер двери и ручку подсказками.",
+      "**Нет.** Не показывайте положение человека в комнате, пока он на площадке."
+    ]
+  }
+}

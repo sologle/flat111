@@ -39,3 +39,23 @@ npm test
 Установка зависимостей завершилась успешно. Файлы совпали побайтно. В чистой сборке прошли все 18 тестов.
 
 Контрольная сумма из `sha256sum docs/index.html` для версии 1.0.0 равна `8828d635bcf36c05fbf419f582a8a35eb674e03638cb7b61495a3e8096bc9836`. Размер из `wc -c docs/index.html` составил 1 515 638 байт.
+
+## Опубликованные файлы
+
+Проверена сборка `211ffab` из каталога `/docs` ветки `main`.
+
+| Команда | Результат |
+| --- | --- |
+| `gh api repos/sologle/flat111/pages/builds/latest --jq .status` | `built` |
+| `curl -fsSL "https://sologle.github.io/flat111/?v=$(git rev-parse --short HEAD)" -o .impeccable/release/served.html` | Страница получена |
+| `cmp docs/index.html .impeccable/release/served.html` | Совпадение |
+| `curl -fsSL https://github.com/sologle/flat111/releases/download/v1.0.0/flat111.html -o .impeccable/release/from-github.html` | Файл получен из релиза |
+| `cmp docs/index.html .impeccable/release/from-github.html` | Совпадение |
+| `sha256sum .impeccable/release/*.html` | Все три контрольные суммы совпадают с локальной сборкой |
+| `node_modules/.bin/prettier --check DESIGN.md .impeccable/design.json` | Оба файла прошли проверку |
+
+Для повторения команд сначала создайте рабочую папку `mkdir -p .impeccable/release` и скопируйте в неё сборку командой `cp docs/index.html .impeccable/release/flat111.html`. Временные файлы сравнения в проект не входят.
+
+Скачанный из релиза HTML дополнительно открыт в Chrome с отключённой сетью. Через вход удалось попасть в прихожую и открыть план с семью названиями помещений.
+
+Команда `npm run check:browser -- https://sologle.github.io/flat111/` прошла в обоих режимах. Во время проверенных действий браузер не зарегистрировал ошибок JavaScript или неудачных сетевых запросов.
