@@ -6,9 +6,11 @@ export function sunlight(renderer, scene, uniforms) {
   const size = Math.min(renderer.capabilities.maxTextureSize, 1536)
   const target = new T.WebGLRenderTarget(size, size, { depthTexture: new T.DepthTexture(size, size) })
   const sun = new T.OrthographicCamera(-7500, 7500, 5000, -5000, 100, 26000)
-  sun.position.set(9600, 8100, 15700)
+  // Условный боковой дневной свет. Проекция и блики используют одно направление.
+  sun.position.set(1520, 6820, 15700)
   sun.lookAt(5700, 1500, 5700)
   sun.updateMatrixWorld()
+  uniforms.sunDirection = { value: sun.getWorldDirection(new T.Vector3()).negate() }
   uniforms.sunMatrix = {
     value: new T.Matrix4().multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse),
   }
@@ -78,12 +80,12 @@ export function contact(renderer) {
         for(int i=0;i<20;i++){
           float r=(.5+float(i))/20.;
           dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
-          vec2 offset=dir*(.008+.32*r*r)/(-2.*p.z*lens);
+          vec2 offset=dir*(.007+.22*r*r)/(-2.*p.z*lens);
           vec3 d=at(coord+offset)-p;
           float len=length(d);
-          sum+=max((dot(n,d)-.0018)/max(len,.001)-.058,0.)*(1.-smoothstep(.06,.36,len));
+          sum+=max((dot(n,d)-.0018)/max(len,.001)-.058,0.)*(1.-smoothstep(.04,.24,len));
         }
-        gl_FragColor=vec4(1.-min(.47,sum*.092),0.,0.,1.);
+        gl_FragColor=vec4(1.-min(.394,sum*.071),0.,0.,1.);
       }
     `,
   })
@@ -125,7 +127,7 @@ export function contact(renderer) {
         // Свет от ламп рассеивается вблизи ярких участков. Грубые уровни
         // текстуры дают мягкое свечение без ещё одного рендера геометрии.
         vec3 glow=textureLod(colorMap,coord,3.).rgb*.64+textureLod(colorMap,coord,4.6).rgb*.36;
-        color+=max(vec3(0.),glow-.76)*.27;
+        color+=max(vec3(0.),glow-.735)*.33;
         float brightness=dot(color,vec3(.2126,.7152,.0722));
         color=mix(vec3(brightness),color,.94);
         vec2 coordFromCenter=coord-.5;

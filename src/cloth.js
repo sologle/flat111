@@ -18,23 +18,25 @@ export function sheet(cols, rows, sample, reverse = false) {
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geo.setIndex(indices)
   geo.computeVertexNormals()
+  geo.userData.grid = [cols + 1, rows + 1]
   return geo
 }
 export function curtain(m, g, side, w, h, c, thin = false) {
   const waves = thin ? 18 : Math.max(4, Math.round(w / 108))
   const shape = (u, v) => {
-    const phase = u * waves * 2 * Math.PI + 0.29 * Math.sin(u * 19 + 2 * v) + 0.25 * (1 - v)
+    const swing = (1 - v) * Math.sin(17 * u + 3.1 * v)
+    const phase = u * waves * 2 * Math.PI + 0.6 * Math.sin(u * 19 + 2 * v) + 0.9 * swing
     const fold = Math.cos(phase) + 0.18 * Math.sin(2 * phase)
-    const volume = (thin ? 20 : 43) * (0.86 + 0.14 * Math.cos(v * 5.2))
+    const volume = (thin ? 19 : 41) * (0.83 + 0.12 * Math.cos(v * 5.2) + 0.087 * Math.sin(u * 19 - v))
     const x = -side * (w * u + 3 * Math.sin(u * 15) * (1 - v))
     const y = 8 + v * h + Math.sin(phase * 1.1) * 2.1 * (1 - v)
-    return [x, y, (thin ? 68 : -5) + volume * fold + 5 * Math.sin(6 * v + u * 5)]
+    return [x, y, (thin ? 77 : -13) + volume * fold + 7 * Math.sin(6 * v + u * 5) + 5 * swing]
   }
   const front = side === -1
   const kind = thin ? 'sheer' : 'drape'
-  m.shape(sheet(waves * 10, 8, shape, front), 0, 0, 0, c, kind, g)
+  m.shape(sheet(waves * 10, 13, shape, front), 0, 0, 0, c, kind, g)
   if (!thin) {
-    m.shape(sheet(waves * 10, 8, shape, !front), 0, 0, 2, c, kind, g)
+    m.shape(sheet(waves * 10, 13, shape, !front), 0, 0, 2, c, kind, g)
     for (const v of [0.026, 0.962]) {
       m.pipe(
         Array.from({ length: waves * 8 + 1 }, (_, j) => {
@@ -59,17 +61,26 @@ function blanketPoint(u, v, top) {
   const drop = Math.pow(amount, 1.56)
   const angle = Math.min(1, amount * 2.7) * Math.PI * 0.5
   const x = s * (Math.min(a, 0.73) * 1060 + Math.sin(angle) * (top ? 109 : 71))
-  const wave = Math.sin(v * 18 + u * 7) + 0.42 * Math.sin(v * 44 + u * 9)
+  const z = top
+    ? 1145 + 752 * v + 74 * along + 10 * Math.cos(12 * u + 2 * v)
+    : 650 + 1504 * v + 9 * Math.sin(9 * u)
+  // Оба слоя повторяют складки в одной точке матраса, хотя длина
+  // и угол укладки пледа отличаются от нижнего одеяла.
+  const alongBed = (z - 650) / 1504
+  const wave = Math.sin(alongBed * 18 + u * 7) + 0.42 * Math.sin(alongBed * 44 + u * 9)
   const crease =
-    5 * Math.sin(16 * u + 8 * v) + 2.5 * Math.cos(45 * u - 9 * v) + 6 * Math.cos(21 * v + Math.sin(u * 11))
+    5 * Math.sin(16 * u + 8 * alongBed) +
+    2.5 * Math.cos(45 * u - 9 * alongBed) +
+    6 * Math.cos(21 * alongBed + Math.sin(u * 11))
   const fall = top ? 358 : 267
   const hem = top ? 11 * Math.cos(6.283 * v) * Math.exp(-5 * Math.min(v, 1 - v)) : 0
   const pleat = Math.sin(9 * v + 2 * u) + 0.71 * Math.sin(22 * v - u * 4)
   const ridge = Math.exp(-(((v - 0.69 + 0.057 * Math.sin(7 * u)) / 0.043) ** 2)) * 19
-  const y = (top ? 687 + ridge + 7 * pleat : 655) - fall * drop + crease + hem
-  const z = top
-    ? 1145 + 752 * v + 74 * along + 10 * Math.cos(12 * u + 2 * v)
-    : 650 + 1504 * v + 9 * Math.sin(9 * u)
+  // Волны от подворота плавно затухают к середине кровати.
+  const sideFold =
+    Math.exp(-((a - 0.79) ** 2) / 0.065) * Math.sin(29 * alongBed + u * 5 + Math.sin(8 * alongBed))
+  const tuck = Math.exp(-((v - 0.12 - 0.024 * Math.sin(9 * u)) ** 2) / 0.003)
+  const y = (top ? 687 + ridge + 10 * pleat + 21 * tuck : 655) - fall * drop + crease + hem + 13 * sideFold
   return [x + s * drop * wave * 18, y, z]
 }
 export function bedding(m, g) {

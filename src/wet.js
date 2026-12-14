@@ -20,18 +20,15 @@ function toilet(m, x, z) {
   m.rod(-282, 625, 70, 19, 139, ink, 'metal', g, [0, 0, 90])
 }
 function tap(m, x, z) {
-  m.pipe(
-    [
-      [x, 751, z],
-      [x, 1100, z],
-      [x, 1110, z + 154],
-      [x, 1076, z + 168],
-    ],
-    14,
-    ink,
-  )
-  m.box(x, 1070, z, 19, 14, 115, ink, 'metal')
-  basin(m, x, 759, z + 215, 536, 353, 159, china, 'plain')
+  const rear = z + 12
+  m.rod(x, 766, rear, 25, 11, ink, 'metal')
+  m.rod(x, 900, rear, 16, 266, ink, 'metal')
+  m.rod(x, 1046, rear, 19, 37, ink, 'metal')
+  m.box(x, 1068, rear + 44, 24, 8, 112, ink, 'metal', 3)
+  m.rod(x, 1014, rear + 86, 12, 172, ink, 'metal', undefined, [90, 0, 0])
+  m.rod(x, 1005, rear + 168, 12, 37, ink, 'metal')
+  m.rod(x, 985, rear + 168, 10, 5, '#786d61', 'metal')
+  basin(m, x, 759, z + 215, 536, 353, 159, china, 'ceramic')
 }
 function shower(m, x, z, s) {
   m.rod(x, 1610, z, 15, 1440, ink, 'metal')
@@ -136,7 +133,7 @@ export function wet(m) {
   const tub = group(9120, 0, 1015)
   box(0, 256, 0, 750, 510, 1700, brown, 'stone', 12, tub)
   box(0, 509, 0, 750, 62, 1700, china, 'plain', 29, tub)
-  box(0, 546, 0, 622, 26, 1501, '#d5dedb', 'plain', 12, tub)
+  box(0, 546, 0, 622, 26, 1501, '#c6d6d5', 'water', 12, tub)
   for (const s of [-1, 1]) {
     box(337 * s, 575, 0, 74, 89, 1694, china, 'plain', 33, tub)
     box(0, 575, 783 * s, 744, 89, 131, china, 'plain', 40, tub)

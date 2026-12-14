@@ -95,10 +95,29 @@ function oven(m, y, h, name) {
   action(leaf, name, 'rx', Math.PI * 0.48).bounds = [-294, 0, -12, 294, h - 110, 13]
   box(0, (h - 108) / 2, 0, 593, h - 112, 22, '#171819', 'metal', 6, leaf)
   box(0, h * 0.4, 13, 494, h * 0.42, 3, '#302c27', 'metal', 0, leaf)
-  box(0, h - 158, 45, 474, 20, 45, '#726b60', 'metal', 5, leaf)
+  for (const x of [-219, 219]) box(x, h - 158, 35, 18, 19, 49, '#5c544e', 'metal', 3, leaf)
+  box(0, h - 158, 60, 474, 20, 17, '#938b81', 'metal', 5, leaf)
+  for (const sign of [-1, 1]) box(0, h * 0.4 + sign * h * 0.209, 16, 491, 3, 2, '#645b52', 'metal', 0, leaf)
   box(0, h - 54, 0, 592, 102, 22, black, 'metal', 0, g)
   for (const x of [-145, 145]) rod(x, h - 50, 18, 28, 28, '#b2a898', 'metal', g, [90, 0, 0])
-  box(0, h - 53, 15, 66, 21, 4, '#acc4b8', 'sign', 0, g)
+  box(0, h - 53, 15, 117, 41, 4, '#101417', 'metal', 2, g)
+  for (const x of [-145, 145]) {
+    rod(x, h - 50, 34, 24, 5, '#615c55', 'metal', g, [90, 0, 0])
+    box(x, h - 29, 37, 2, 11, 2, '#e7d8c6', 'sign', 0, g)
+    for (let j = -4; j <= 4; j++) {
+      const t = j * 0.46
+      box(x + 38 * Math.sin(t), h - 50 + 38 * Math.cos(t), 13, 2, 4, 1, '#b5aea7', 'plain', 0, g, [
+        0,
+        0,
+        (-t * 180) / Math.PI,
+      ])
+    }
+  }
+  for (const x of [-32, -12, 12, 32]) {
+    for (const dy of [-10, 10]) box(x, h - 53 + dy, 18, 10, 1.8, 1, '#e6b47c', 'sign', 0, g)
+    for (const dx of [-6, 6]) box(x + dx, h - 53, 18, 1.8, 18, 1, '#e6b47c', 'sign', 0, g)
+  }
+  for (const dy of [-4, 4]) box(0, h - 53 + dy, 18, 2, 2, 1, '#e6b47c', 'sign', 0, g)
 }
 export function kitchen(m) {
   const { zone, box, group, rod, ball, pipe, action } = m
@@ -181,16 +200,18 @@ export function kitchen(m) {
   basin(m, 5720, 736, 2310, 425, 382, 168, '#393939', 'metal')
   box(5450, 1180, 2020, 1300, 585, 32, stone, 'stone')
 
-  pipe(
-    [
-      [5700, 908, 2090],
-      [5700, 1240, 2090],
-      [5700, 1270, 2270],
-      [5700, 1140, 2280],
-    ],
-    14,
-    black,
-  )
+  // Высокий смеситель с круглым изливом, цангой и отдельным рычагом.
+  const arch = Array.from({ length: 15 }, (_, j) => {
+    const a = (j * Math.PI) / 14
+    return [5700, 1185 + 90 * Math.sin(a), 2180 - 90 * Math.cos(a)]
+  })
+  pipe([[5700, 904, 2090], [5700, 1150, 2090], ...arch, [5700, 1135, 2270]], 13, black)
+  rod(5700, 902, 2090, 29, 8, black, 'metal')
+  rod(5700, 982, 2090, 21, 155, black, 'metal')
+  rod(5700, 1124, 2270, 15, 34, black, 'metal')
+  rod(5700, 1106, 2270, 12, 4, '#615950', 'metal')
+  rod(5730, 1017, 2090, 20, 43, black, 'metal', undefined, [0, 0, 90])
+  rod(5752, 1054, 2090, 5, 96, black, 'metal')
   cabinet(m, {
     x: 5450,
     z: 2186,

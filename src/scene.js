@@ -4,7 +4,7 @@ import { hall, kitchen } from './common.js'
 import { living, office, bedroom, air } from './lounge.js'
 import { wet } from './wet.js'
 import { shell, electrical } from './shell.js'
-export function apartment(paints) {
+export function apartment(paints, collect) {
   const m = model(paints)
   shell(m)
   entrance(m)
@@ -17,6 +17,6 @@ export function apartment(paints) {
   bedroom(m)
   wet(m)
   electrical(m)
-  m.atlas = m.bake()
+  m.atlas = m.bake(collect)
   return m
 }

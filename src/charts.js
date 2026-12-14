@@ -5,7 +5,7 @@ import { pieces } from './plan.js'
 // неподвижные грани. Подвижные детали освещаются в реальном времени.
 const width = 1024
 const spacing = 40 // мм между точками расчёта
-export function lightAtlas() {
+export function lightAtlas(collect) {
   const charts = [],
     obstacles = []
   // Неподвижная часть столешницы вне зависимости от положения удлинителя.
@@ -23,9 +23,25 @@ export function lightAtlas() {
       max = hi.toArray(),
       size = max.map((a, i) => a - min[i])
     const room = props.getY(0)
+    // Сетка ткани уже имеет прямоугольную развёртку. Расчёт использует
+    // настоящую позицию и нормаль каждой точки, включая замкнутые спинки.
+    if (room !== 7 && geo.userData.grid && Math.max(...size) > 95 && kind !== 22) {
+      const [w, h] = geo.userData.grid
+      charts.push({
+        w,
+        h,
+        room,
+        position,
+        normal: geo.attributes.normal,
+        lightUV,
+        closed: geo.userData.closed,
+      })
+    }
+    // Треугольники нужны только сборщику. В браузере не создаём вторую копию.
+    if (!geo.userData.box && Math.max(...size) > 60 && room !== 7) collect?.(geo)
     // Крупные объёмы и тонкие перекрытия. Изогнутые трубки, листья и мелкий
     // декор не должны отбрасывать тень сплошной коробки.
-    if ((geo.userData.box || geo.userData.vertical) && Math.max(...size) > 100 && Math.min(...size) > 2) {
+    if (geo.userData.box && Math.max(...size) > 100 && Math.min(...size) > 2) {
       obstacles.push([...min, ...max])
     }
     if (!geo.userData.box || room === 7) return
@@ -82,6 +98,13 @@ export function lightAtlas() {
     const height = y + row
     if (!height || height > 2048) throw Error('Размер карты освещения вне диапазона')
     for (const c of charts) {
+      if (c.normal) {
+        for (let i = 0; i < c.position.count; i++) {
+          c.lightUV.setXY(i, (c.x + 0.5 + (i % c.w)) / width, (c.y + 0.5 + Math.floor(i / c.w)) / height)
+        }
+        delete c.lightUV
+        continue
+      }
       const offset = (j, i) => (c.position.getComponent(j, i) - c.min[i]) / (c.max[i] - c.min[i])
       for (const j of c.ids)
         c.lightUV.setXY(

@@ -32,6 +32,8 @@ export const finish = {
   linen: 25,
   check: 26,
   duvet: 27,
+  ceramic: 28,
+  water: 29,
 }
 export const lightCapacity = 25
 function noise() {
@@ -78,6 +80,7 @@ const fragmentShader = `
  uniform sampler2D walnutMap,walnutNRMap,oakMap,oakNRMap,marbleMap,marbleNRMap;
  uniform sampler2D woolMap,woolNRMap,floorMap,floorNRMap,plasterMap,plasterNRMap;
  uniform mat4 sunMatrix;
+ uniform vec3 sunDirection;
  uniform sampler2D shadows;
  // Плоскость текстуры движется вместе с дверцей. Производные задают её касательные.
  vec3 bump(vec3 normal,vec2 uv,vec2 delta,vec3 dx,vec3 dy){
@@ -127,12 +130,12 @@ const fragmentShader = `
  void main(){
    int kind=int(info.x+.5),i=int(info.y+.5);
    vec3 norm=normalize(N),v=normalize(cameraPosition*.001-pos);
-   vec3 axis=abs(norm);
+
    vec3 ta=abs(texNormal);
    vec2 p=ta.y>.7 ? texPos.xz:vec2(ta.x>.7?texPos.z:texPos.x,texPos.y);
    vec3 base=col;
    float on=lights[i];
-   float spec=.016;
+   float spec=.023;
    float rough=n(p*650.);
    vec2 uv=p;
    float ao=1.;
@@ -143,13 +146,13 @@ const fragmentShader = `
       if(kind==4){
         uv=p/3.4;
         vec3 timber=texture2D(floorMap,uv).rgb/vec3(.573,.435,.302);
-        base=vec3(.666,.541,.422)*mix(vec3(1.),timber,.81);
+        base=vec3(.664,.555,.437)*mix(vec3(1.),timber,.81);
         nr=texture2D(floorNRMap,uv).rgb;
         relief=.84;
       }else if(base.r<.69){
         uv=ta.y>.7 ? p.yx/vec2(1.75,1.1) : p.yx/vec2(1.77,1.25);
         vec3 walnut=texture2D(walnutMap,uv).rgb/vec3(.447,.431,.412);
-        base=mix(base,vec3(.42,.349,.28),.48)*mix(vec3(1.),walnut,1.85);
+        base=mix(base,vec3(.42,.349,.28),.48)*mix(vec3(1.),walnut,1.51);
         base*=.98+.045*n(p*vec2(47.,1.4))+.053*n(p*vec2(137.,1.6));
         nr=texture2D(walnutNRMap,uv).rgb;
         relief=.53;
@@ -159,14 +162,14 @@ const fragmentShader = `
         nr=texture2D(oakNRMap,uv).rgb;
         relief=.63;
       }
-      spec=kind==4?.104:.072;
+      spec=kind==4?.154:.125;
    }else if(kind==2||kind==17||kind==18||kind==20||kind==21||kind==24||kind==25||kind==26||kind==27){
       uv=p/(kind==18?.79:kind==25?.36:.52);
       nr=texture2D(woolNRMap,uv).rgb;
       vec3 fibers=texture2D(woolMap,uv).rgb;
       relief=kind==21?.72:kind==24?.12:kind==25?.57:.35;
       if(kind==25||kind==26){
-        base*=1.+(fibers.g-.659)*2.65+.062*n(p*82.)+.06*rough;
+        base*=1.+(fibers.g-.659)*2.27+.045*n(p*82.)+.042*rough;
         if(kind==26){
            vec2 st=p/.013;
            float pattern=sin(st.x*3.14159)*sin(st.y*3.14159);
@@ -175,7 +178,7 @@ const fragmentShader = `
            base*=i==3&&col.r<.82?.92+.48*(ink-.73):ink;
         }
       }else if(kind==24){
-         base*=1.+3.*(fibers.b-.29)+.15*n(p*6.)+.095*n(p*85.);
+         base*=1.+2.34*(fibers.b-.29)+.10*n(p*6.)+.078*n(p*85.);
          spec=.034;
       }else{
          base*=mix(1.,fibers.r/.462,.84);
@@ -239,7 +242,16 @@ const fragmentShader = `
         vec2 tile=vec2(.075,.6);
         base*=1.+.118*n(floor(p/tile))-.18*grid(p,tile,.0015);
       }
-      spec=kind==10?.164:.108;
+      spec=kind==10?.207:.145;
+   }else if(kind==28){
+     spec=.146;
+     nr.b=.23;
+   }else if(kind==29){
+     // Мелкая рябь изменяет направление блика на воде в ванне.
+     vec2 waves=vec2(n(p*11.),n(p.yx*15.+.53))+.5*vec2(n(p*27.),n(p.yx*37.));
+     norm=normalize(norm+vec3(waves.x,0.,waves.y)*.055);
+     spec=.203;
+     nr.b=.18;
    }else if(kind==22){
       base*=.86+.58*n(p*14.)+.23*n(p*145.);
       spec=.084;
@@ -248,7 +260,9 @@ const fragmentShader = `
       spec=.09;
    }else if(kind==5||kind==12||kind==14){
      vec3 r=reflect(-v,norm);
-     float band=smoothstep(-.16,.19,r.y)*.33+.13*sin(3.*r.x+1.6*r.z);
+     float band=smoothstep(-.18,.19,r.y)*.35+.14*sin(3.*r.x+1.6*r.z);
+     float streak=pow(max(0.,1.-abs(r.y-.11)),21.)+.68*pow(max(0.,1.-abs(r.y+.65)),14.);
+     band+=streak*.54;
      base*=.67+band+.05*rough;
      spec=.37;
      if(kind==14){
@@ -267,9 +281,13 @@ const fragmentShader = `
    float skyDay=day*openness[i];
    vec3 toWindow=pane.xyz-pos;
    float skyDistance=length(toWindow);
-   float facing=max(dot(norm,normalize(toWindow)),0.);
+
    float skyFactor=pane.w/(1.+skyDistance*.56);
-   float sun=skyDay*(.044+min(.48,skyFactor)*(.40+visibility.b*(.62*facing+.09)));
+   // Окно — протяжённый источник. Близко к окну видна большая часть
+   // неба, и даже параллельная ему поверхность получает мягкий свет.
+   float spread=pane.w/(pane.w+.87*skyDistance+.001);
+   float cosine=max(0.,(dot(norm,normalize(toWindow))+spread)/(1.+spread));
+   float sun=skyDay*(.033+min(.55,skyFactor)*(.25+visibility.b*(.98*cosine+.13)));
    // Компенсация экспозиции при одновременном свете из окна и от светильников.
    float exposure=(i==7)?1.:1.-.15*on*skyDay-.026*on*skyDay*step(1.25,pane.w);
 
@@ -280,9 +298,9 @@ const fragmentShader = `
      vec3 toLamp=lamps[j]-pos;
      float distance2=dot(toLamp,toLamp);
      vec3 l=normalize(toLamp);
-     float beam=smoothstep(.28,.92,l.y);
+     float beam=smoothstep(.34,.91,l.y);
      float ndl=max(0.,dot(norm,l));
-     local+=(.07+ndl*beam*1.38)/(.51+distance2);
+     local+=(.034+ndl*beam*1.52)/(.51+distance2);
      highlight+=on*pow(max(dot(l,r),0.),mix(140.,18.,nr.b))/(.78+distance2*.24);
    }
    local=min(1.7,local);
@@ -298,30 +316,12 @@ const fragmentShader = `
      ao*=.77+.23*smoothstep(.0,.13,abs(x-.56));
    }
    // Затенение от соседних поверхностей, отражённый свет пола и прохладный свет неба.
-   ao*=.59+.41*visibility.r;
-   // Плавное затенение на мягком сиденье вдоль спинки, под подушками и у канта.
-   if(kind==25&&(i==3||i==4)){
-     float back=i==3?7.575-pos.x:pos.x;
-     float width=i==3?1.23:1.;
-     float span=abs(pos.z-(i==3?7.06:6.275));
-     if(back>=0.&&back<1.04&&span<width&&pos.y<.80){
-       float edge=min(abs(span-width+.136),span);
-       float between=1.-smoothstep(.0,.046,edge);
-       float shadow=(1.-smoothstep(.26,.64,back))*(1.-smoothstep(.51,.68,pos.y));
-       ao*=1.-.28*shadow-.18*between*(1.-smoothstep(.46,.59,pos.y));
-     }
-   }
-   if((kind==26||kind==24)&&(i==3||i==4)&&pos.y>.42){
-      ao*=.69+.31*smoothstep(.48,.65,pos.y);
-   }
-   if((kind==24||kind==25||kind==26)&&i==6&&pos.y>.56){
-      ao*=.66+.34*smoothstep(.62,.79,pos.y);
-   }
-   float up=.035*norm.y+.025*norm.x-.018*norm.z;
-   vec3 ambient=vec3(.118,.132,.178)+skyDay*vec3(.128,.133,.154);
+   ao*=.50+.50*visibility.r;
+   float up=.036*norm.y+.015*norm.x-.012*norm.z;
+   vec3 ambient=vec3(.112,.129,.171)+skyDay*vec3(.127,.14,.164);
    if(i==7)ambient=vec3(.25,.21,.18);
-   vec3 lit=ambient+vec3(.88,.947,1.)*sun;
-   lit+=on*(vec3(.229,.219,.213)+vec3(.376,.354,.335)*local*(.21+.79*visibility.g));
+   vec3 lit=ambient+vec3(.888,.948,1.)*sun;
+   lit+=on*(vec3(.237,.22,.202)+vec3(.398,.366,.333)*local*(.15+.85*visibility.g));
    if(i==7)lit+=vec3(.046,.036,.022)*local;
    // Кухню и гостиную объединяет открытый проход. Ближние лампы соседней
    // зоны дают рассеянный свет, пока дальняя часть помещения темнее.
@@ -330,20 +330,30 @@ const fragmentShader = `
       float neighbor=i==2?lights[3]:lights[2];
       lit+=(neighbor-on*.63)*influence*vec3(.18,.15,.123);
    }
-   lit+=vec3(.074,.042,.018)*max(-norm.y,0.)*(on*.54+skyDay*.46);
+   // Рассеянный свет, вернувшийся от пола и потолка. В нижней части
+   // стен остаётся тёплый оттенок древесины, на обивке — холодный от окна.
+   float lower=(1.-smoothstep(.0,1.8,pos.y))*(1.-abs(norm.y));
+   float bounce=(.28*lower+max(-norm.y,0.))*(on*.53+skyDay*.47);
+   lit+=vec3(.123,.091,.068)*bounce;
+   lit+=vec3(.039,.042,.049)*skyDay*max(0.,norm.y)*smoothstep(.1,.77,visibility.g);
+   lit+=on*vec3(.094,.075,.056)*smoothstep(1.9,2.88,pos.y);
    vec2 range=accentIndex[i];
    for(int j=int(range.x);j<int(range.y);j++){
      vec4 emitter=accents[j];
      vec3 delta=emitter.xyz-pos;
      float power=lights[int(emitter.w)];
-     lit+=power*vec3(.408,.358,.305)*spot(delta,norm);
+     float spreadLight=spot(delta,norm);
+     // Локальные лампы дают световое пятно на прилегающей стене.
+     float pool=max(0.,dot(normalize(delta),norm));
+     pool=pool*pool/(.042+dot(delta,delta));
+     lit+=power*vec3(.439,.36,.282)*(spreadLight+.095*pool);
+
      highlight+=power*pow(max(dot(normalize(delta),r),0.),42.)/(1.+dot(delta,delta));
    }
-   vec3 ray=normalize(vec3(.39,.66,1.));
-   float sunDot=dot(norm,ray);
+   float sunDot=dot(norm,sunDirection);
    if(sunDot>.01&&day>.01&&i!=7&&pos.z>2.&&plan<.5){
      float beam=direct(pos);
-     lit+=vec3(.46,.395,.313)*day*beam*sunDot;
+     lit+=vec3(.61,.49,.331)*skyDay*beam*sunDot;
      spec*=1.+beam*.72;
    }
    lit*=1.+up*1.3;
@@ -351,36 +361,54 @@ const fragmentShader = `
    vec3 color=base*lit*ao*exposure;
    float fresnel=pow(1.-clamp(dot(norm,v),0.,1.),4.);
    float reflected=windowHighlight(r,pane,paneHalfHeight[i],.048+.134*nr.b);
-   float rim=(.14+.66*fresnel)*skyDay;
+   float rim=(.22+.78*fresnel)*skyDay;
    color+=spec*(vec3(1.,.823,.614)*highlight+vec3(.84,.9,1.)*rim*(.1+reflected*4.2));
    if(i==7&&(kind==5||kind==12)){
      float stripe=pow(abs(dot(r,normalize(vec3(.82,.11,.5)))),12.);
      color+=vec3(.22,.16,.09)*stripe+.041*abs(r.x);
    }
    if(kind==6)color+=skyDay*reflected*vec3(.22,.24,.28);
+   if(kind==28){
+     float shine=pow(max(0.,dot(r,normalize(vec3(.38,.93,.12)))),24.);
+     color+=vec3(1.,.945,.862)*(.22*shine+.131*fresnel)*lit;
+   }
+   if(kind==29){
+     float stripe=smoothstep(.04,.16,r.y)*(.74+.26*smoothstep(-.4,.15,r.x));
+     color=mix(color,lit*vec3(.97,.95,.93)*stripe,.12+.50*fresnel);
+   }
+   if(kind==4||kind==1||kind==10||kind==3||kind==5||kind==12){
+     // Ширина блика зависит от шероховатости и угла наблюдения.
+     float glancing=pow(1.-clamp(dot(norm,v),0.,1.),2.);
+     vec3 roomLight=mix(vec3(.30,.234,.188),vec3(.821,.792,.758),smoothstep(-.25,.25,r.y));
+     if(kind==5||kind==12)roomLight*=.45+.53*pow(abs(r.x),4.)+.36*pow(abs(r.z),4.);
+     float sheen=glancing*(.10+spec*.88)*(.36+.64*visibility.r);
+     color=mix(color,roomLight*lit,sheen);
+   }
    if(kind==19){
-     color=mix(base*lit,vec3(1.,.992,.978),.7*day)*(.92+.08*norm.x);
+     float edge=1.-abs(norm.z);
+     color=mix(base*lit,vec3(1.,.99,.968),.94*skyDay)*(.965+.08*norm.x);
+     color*=.98+.082*edge+.022*n(p*vec2(107.,1.4));
    }
    if(kind==20){
-     color*=.81+.24*abs(norm.z)+.095*norm.x;
+     color*=.64+.44*abs(norm.z)+.12*norm.x;
      color+=vec3(.16,.15,.14)*day*pow(1.-abs(norm.z),2.);
    }
    if(kind==21)color*=.93+.09*abs(norm.y);
    if(kind==22)color+=vec3(.055,.078,.018)*fresnel*skyDay;
    if(kind==7)color=mix(base*.23,base*1.4,lights[int(info.z+.5)]);
    if(kind==16)color=base*(.90+.18*norm.y+.14*cos(pos.y*22.+pos.x*4.)+.06*rough);
-   if(kind==2||kind==25||kind==26)color+=base*.21*fresnel*lit;
+   if(kind==2||kind==25||kind==26)color+=base*.16*fresnel*lit*ao;
    if(kind==24){
-     color+=vec3(.28,.256,.214)*lit*pow(1.-clamp(dot(norm,v),0.,1.),2.3);
+     color+=vec3(.245,.224,.194)*lit*pow(1.-clamp(dot(norm,v),0.,1.),2.3);
      color*=.95+.13*norm.y;
    }
-   if(kind!=7&&kind!=16)color=max(vec3(0.),(color-.36)*1.062+.353);
+   if(kind!=7&&kind!=16)color=max(vec3(0.),(color-.36)*1.081+.361);
 
-   if(kind!=7&&kind!=16){vec3 peak=max(color-.76,vec3(0.)); color=min(vec3(.76),color)+peak/(1.+peak*4.);}
+   if(kind!=7&&kind!=16){vec3 peak=max(color-.702,vec3(0.)); color=min(vec3(.702),color)+peak/(1.+peak*3.25);}
    if(plan>.5)color=mix(color,base*(.85+.17*norm.y),.56);
    float opacity=1.;
    if(kind==6)opacity=.235+.46*fresnel;
-   if(kind==19)opacity=.37+.38*(1.-abs(norm.z))+.045*rough;
+   if(kind==19)opacity=.63+.19*(1.-abs(norm.z))+.034*rough;
    gl_FragColor=vec4(color,opacity);
  }`
 export function finishes() {

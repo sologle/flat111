@@ -103,3 +103,60 @@ test('Светильник в проходе кухни учитывает пе�
   assert.equal(height(6140), 2629)
   assert.equal(height(8190), 2854)
 })
+
+test('Криволинейная обивка принимает мягкие тени, подвижные фасады остаются динамическими', () => {
+  let seats = 0
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    const { props, lightUV } = mesh.geometry.attributes
+    for (let n = 0; n < props.count; n++) {
+      if (mesh.userData.action) assert.equal(lightUV.getX(n), 0)
+      if (props.getX(n) === 24 && lightUV.getX(n) > 0) seats++
+    }
+  })
+  assert.ok(seats > 3000, 'У велюровой обивки отсутствуют координаты карты света')
+})
+
+test('Тень повторяет форму предмета, в том числе пустое место в его габаритах', () => {
+  const face = {
+    axis: 1,
+    sign: 1,
+    u: 0,
+    v: 2,
+    min: [0, 0, 0],
+    max: [1000, 0, 1000],
+    room: 1,
+    w: 17,
+    h: 17,
+    x: 0,
+    y: 0,
+  }
+  const input = {
+    charts: [face],
+    width: 17,
+    height: 17,
+    obstacles: [],
+    triangles: [new Float32Array([0, 70, 0, 1000, 70, 0, 0, 70, 1000])],
+  }
+  const light = bakeLight(input)
+  const at = (i) => 3 * (17 * i + i)
+  assert.ok(light[at(2)] + 100 < light[at(14)])
+  assert.ok(light[at(2) + 1] + 150 < light[at(14) + 1])
+})
+
+test('На замкнутой обивке обе стороны шва имеют одно освещение', () => {
+  const panel = atlas.charts.find((face) => face.closed && face.room === 3)
+  assert.ok(panel)
+  const { w, h } = panel
+  const rgb = bakeLight({
+    width: w,
+    height: h,
+    charts: [{ ...panel, x: 0, y: 0 }],
+    obstacles: atlas.obstacles,
+  })
+  for (let y = 0; y < h; y++) {
+    const start = y * w * 3,
+      end = start + (w - 1) * 3
+    assert.deepEqual(rgb.slice(start, start + 3), rgb.slice(end, end + 3))
+  }
+})

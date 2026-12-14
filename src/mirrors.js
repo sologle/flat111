@@ -19,7 +19,7 @@ export function mirrors(scene, actions, renderer) {
   }
   const list = []
   function add(zone, x, y, z, angle, geometry, { closet = false, strength = 1, horizontal = false } = {}) {
-    const size = strength < 1 ? 384 : zone === 6 ? 768 : 448
+    const size = strength < 1 ? 384 : zone === 6 || zone === 5 ? 768 : 448
     const mirror = new Reflector(geometry, {
       shader,
       textureWidth: size,

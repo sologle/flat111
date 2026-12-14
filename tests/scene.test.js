@@ -1,4 +1,4 @@
-import { lightCapacity } from '../src/surface.js'
+import { finish, lightCapacity } from '../src/surface.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -152,5 +152,45 @@ test('Оба ящика туалетного столика проходят н�
         if (sweep.intersectsTriangle(triangle)) assert.fail('На пути ящика стоит мебель')
       }
     })
+  }
+})
+
+test('На кровати нижнее одеяло не проступает сквозь складки пледа', () => {
+  const bed = []
+  scene.traverse((mesh) => {
+    if (mesh.isMesh && mesh.geometry.attributes.props.getY(0) === 6 && !mesh.userData.action) bed.push(mesh)
+  })
+  const down = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+  for (let x = 9645; x <= 10095; x += 90) {
+    for (let z = 3936; z <= 5541; z += 70) {
+      down.ray.origin.set(x, 950, z)
+      const [hit] = down.intersectObjects(bed)
+      assert.equal(
+        hit.object.geometry.attributes.props.getX(hit.face.a),
+        finish.throw,
+        'Пересечение тканей у точки ' + [x, z],
+      )
+    }
+  }
+})
+
+test('Тюль остаётся за портьерами при любом раскрытии штор', () => {
+  // При движении штора растягивается вдоль X, поэтому зазор по Z
+  // должен сохраняться и для соседних складок с разными координатами X.
+  const sheer = new Map()
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    const { position, props } = mesh.geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      if (props.getX(i) !== finish.sheer) continue
+      const room = props.getY(i)
+      const point = mesh.localToWorld(new T.Vector3().fromBufferAttribute(position, i))
+      sheer.set(room, Math.min(sheer.get(room) ?? Infinity, point.z))
+    }
+  })
+  assert.equal(sheer.size, 3)
+  for (const a of actions.filter((a) => a.name === 'Штора')) {
+    const edge = new T.Box3().setFromObject(a.g, true).max.z
+    assert.ok(edge < sheer.get(a.room), `Штора в комнате ${a.room} пересекает тюль на глубине ${edge} мм`)
   }
 })

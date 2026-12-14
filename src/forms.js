@@ -3,21 +3,36 @@ import * as T from 'three'
 // Замкнутые поперечные сечения от днища до бортика и внутрь чаши.
 // Скруглённый прямоугольник получается из окружности при степени меньше единицы.
 export function contour(rows, sections, sample) {
+  const stride = sections + 1
   const pos = [],
     index = []
   for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < sections; i++) {
-      pos.push(...sample(j, (2 * Math.PI * i) / sections))
-      if (j === 0) continue
-      const a = (j - 1) * sections + i,
-        b = (j - 1) * sections + ((i + 1) % sections)
-      index.push(a, a + sections, b, b, a + sections, b + sections)
+    for (let i = 0; i <= sections; i++) {
+      pos.push(...sample(j, (2 * Math.PI * (i % sections)) / sections))
+      if (j === 0 || i === sections) continue
+      const a = (j - 1) * stride + i,
+        b = a + 1
+      index.push(a, a + stride, b, b, a + stride, b + stride)
     }
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geo.setIndex(index)
   geo.computeVertexNormals()
+  // Копии вершины по краям развёртки имеют одну нормаль. Иначе на шве
+  // интерполировалась бы вся карта освещения от начала до конца окружности.
+  const normals = geo.attributes.normal
+  const n = new T.Vector3(),
+    other = new T.Vector3()
+  for (let j = 0; j < rows; j++) {
+    const first = j * stride,
+      last = first + sections
+    n.fromBufferAttribute(normals, first).add(other.fromBufferAttribute(normals, last)).normalize()
+    normals.setXYZ(first, n.x, n.y, n.z)
+    normals.setXYZ(last, n.x, n.y, n.z)
+  }
+  geo.userData.grid = [stride, rows]
+  geo.userData.closed = true
   return geo
 }
 const signedPower = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e)

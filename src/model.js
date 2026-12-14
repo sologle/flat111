@@ -65,7 +65,6 @@ export function model(paints = finishes()) {
   }
   function rod(x, y, z, r, h, c, k = 'plain', g = root, rot, top = r, sides = 20) {
     const geo = new T.CylinderGeometry(top, r, h, sides)
-    geo.userData.vertical = h > 90 && (!rot || Math.hypot(rot[0], rot[2]) < 11)
     shape(geo, x, y, z, c, k, g, rot)
   }
   function ball(x, y, z, w, h, d, c, k = 'plain', g = root, rot) {
@@ -95,8 +94,8 @@ export function model(paints = finishes()) {
     if (a.light >= paints.uniforms.lights.value.length) throw Error('Слишком много групп света')
     return g
   }
-  function bake() {
-    const atlas = lightAtlas()
+  function bake(collect) {
+    const atlas = lightAtlas(collect)
     // Неподвижные детали объединяем, подвижные оставляем в координатах петель и направляющих.
     scene.updateMatrixWorld(true)
     const merged = new Map(),

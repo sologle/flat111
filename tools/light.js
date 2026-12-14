@@ -1,50 +1,6 @@
 import { windowFor } from '../src/plan.js'
+import { tracer } from './trace.js'
 
-// Иерархия ограничивающих параллелепипедов ускоряет расчёт мягких теней.
-// Узлы идут в глубину. Последнее поле показывает, сколько пропустить при промахе.
-function tracer(boxes) {
-  const tree = []
-  function branch(list) {
-    const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
-    for (const box of list)
-      for (let k = 0; k < 3; k++) {
-        b[k] = Math.min(b[k], box[k])
-        b[k + 3] = Math.max(b[k + 3], box[k + 3])
-      }
-    const index = tree.length
-    tree.push(...b, 0)
-    if (list.length === 1) return
-    let axis = 0
-    for (const k of [1, 2]) if (b[k + 3] - b[k] > b[axis + 3] - b[axis]) axis = k
-    list.sort((a, b) => a[axis] + a[axis + 3] - b[axis] - b[axis + 3])
-    const half = list.length >> 1
-    branch(list.slice(0, half))
-    branch(list.slice(half))
-    tree[index + 6] = tree.length
-  }
-  if (boxes.length) branch(boxes.slice())
-  const nodes = Float64Array.from(tree)
-  return function clear(x, y, z, dx, dy, dz) {
-    const u = 1 / (dx || 1e-8),
-      v = 1 / (dy || 1e-8),
-      w = 1 / (dz || 1e-8)
-    for (let j = 0; j < nodes.length;) {
-      const x1 = (nodes[j] - x) * u,
-        x2 = (nodes[j + 3] - x) * u
-      const y1 = (nodes[j + 1] - y) * v,
-        y2 = (nodes[j + 4] - y) * v
-      const z1 = (nodes[j + 2] - z) * w,
-        z2 = (nodes[j + 5] - z) * w
-      const near = Math.max(0, Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2))
-      const far = Math.min(1, Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2))
-      const skip = nodes[j + 6]
-      if (near >= far) j = skip || j + 7
-      else if (skip) j += 7
-      else return false
-    }
-    return true
-  }
-}
 // Косинусно-взвешенная полусфера. Ближние лучи уточняют стык,
 // дальние учитывают тень соседней мебели.
 const directions = Array.from({ length: 24 }, (_, j) => {
@@ -53,29 +9,51 @@ const directions = Array.from({ length: 24 }, (_, j) => {
   const d = [205, 470, 1040, 680][j % 4]
   return [Math.cos(angle) * r * d, Math.sin(angle) * r * d, Math.sqrt(1 - r * r) * d]
 })
-export function bakeLight({ charts, obstacles, width, height }) {
-  const clear = tracer(obstacles)
+export function bakeLight({ charts, obstacles, width, height, triangles = [] }) {
+  const clear = tracer(obstacles, triangles)
   const pixels = new Uint8Array(width * height * 3)
   const p = [0, 0, 0],
     ray = [0, 0, 0]
   for (const face of charts) {
     const { axis, sign, u, v, w, h, min, max, room } = face
     const win = windowFor(room)
-    p[axis] = (sign > 0 ? max[axis] : min[axis]) + 5 * sign
+    if (!face.normal) p[axis] = (sign > 0 ? max[axis] : min[axis]) + 5 * sign
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
-        p[u] = min[u] + (max[u] - min[u]) * Math.min(0.997, Math.max(0.003, i / (w - 1)))
-        p[v] = min[v] + (max[v] - min[v]) * Math.min(0.997, Math.max(0.003, j / (h - 1)))
-        const [x, y, z] = p
         let ao = 0,
           overhead = 0,
           sky = 0
-        for (const d of directions) {
-          ray[axis] = sign * d[2]
-          ray[u] = d[0]
-          ray[v] = d[1]
-          if (clear(x, y, z, ray[0], ray[1], ray[2])) ao++
+        if (face.normal) {
+          const id = j * w + i
+          const { normal, position } = face
+          const nx = normal.getX(id),
+            ny = normal.getY(id),
+            nz = normal.getZ(id)
+          const x = (p[0] = position.getX(id) + nx * 4)
+          const y = (p[1] = position.getY(id) + ny * 4)
+          const z = (p[2] = position.getZ(id) + nz * 4)
+          // Строим ортонормированный базис полусферы вокруг нормали к ткани.
+          const side = nz < 0 ? -1 : 1
+          const a = -1 / (side + nz),
+            b = nx * ny * a
+          for (const [t, s, d] of directions) {
+            const dx = (1 + side * nx * nx * a) * t + b * s + nx * d
+            const dy = side * b * t + (side + ny * ny * a) * s + ny * d
+            const dz = -side * nx * t - ny * s + nz * d
+            if (clear(x, y, z, dx, dy, dz)) ao++
+          }
+        } else {
+          p[u] = min[u] + (max[u] - min[u]) * Math.min(0.997, Math.max(0.003, i / (w - 1)))
+          p[v] = min[v] + (max[v] - min[v]) * Math.min(0.997, Math.max(0.003, j / (h - 1)))
+          if (!clear(p[0], p[1], p[2], 0, 0, 0)) continue
+          for (const d of directions) {
+            ray[axis] = sign * d[2]
+            ray[u] = d[0]
+            ray[v] = d[1]
+            if (clear(p[0], p[1], p[2], ray[0], ray[1], ray[2])) ao++
+          }
         }
+        const [x, y, z] = p
         if (ao) {
           for (let n = 0; n < 10; n++) {
             const a = n * 2.39996323
@@ -116,6 +94,18 @@ export function bakeLight({ charts, obstacles, width, height }) {
             prev = now
           }
         }
+    }
+    // Концы ряда совпадают в пространстве, но при размытии получали
+    // разные значения от соседей. Объединяем их, чтобы не было полосы.
+    if (face.closed) {
+      for (let j = 0; j < h; j++) {
+        const first = ((face.y + j) * width + face.x) * 3,
+          last = first + (w - 1) * 3
+        for (let c = 0; c < 3; c++) {
+          const joint = Math.round((pixels[first + c] + pixels[last + c]) / 2)
+          pixels[first + c] = pixels[last + c] = joint
+        }
+      }
     }
   }
   return pixels

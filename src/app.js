@@ -116,10 +116,15 @@ async function start() {
     camera.fov = outside + (inside - outside) * progress
     camera.updateProjectionMatrix()
   }
+  // Запас разрешения сглаживает тонкие линии в неподвижном кадре на ПК.
+  // Во время движения и на сенсорном экране сохраняем прежний бюджет пикселей.
+  const touch = matchMedia('(pointer: coarse)').matches
+  const restPixels = touch ? 1850000 : 3000000
   function resize() {
     const w = innerWidth,
       h = innerHeight
-    restRatio = Math.min(devicePixelRatio, 1.75, Math.sqrt(1850000 / (w * h)))
+    const density = touch ? devicePixelRatio : Math.max(1.5, devicePixelRatio)
+    restRatio = Math.min(density, 1.75, Math.sqrt(restPixels / (w * h)))
     if (canvas.width !== Math.floor(w * restRatio) || canvas.height !== Math.floor(h * restRatio)) {
       renderer.setPixelRatio(restRatio)
       renderer.setSize(w, h, false)

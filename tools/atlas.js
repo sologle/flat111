@@ -16,9 +16,24 @@ function chunk(type, payload) {
 // В PNG храним раздельно видимость окружения, верхнего света и окна.
 // Без цветового профиля, чтобы браузер не менял численные коэффициенты.
 export function lightImage() {
-  const { atlas } = apartment({ uniforms: { lights: { value: Array(lightCapacity) } } })
+  const triangles = []
+  function collect(geo) {
+    // Миллиметровый кант в несколько раз уже шага карты. Его учитывает
+    // контактная тень уже в браузере.
+    if (geo.type === 'TubeGeometry' && geo.parameters.radius < 5) return
+    const points = geo.attributes.position.array
+    const mesh = new Float32Array(geo.index.count * 3)
+    let offset = 0
+    for (const id of geo.index.array) {
+      mesh[offset++] = points[3 * id]
+      mesh[offset++] = points[3 * id + 1]
+      mesh[offset++] = points[3 * id + 2]
+    }
+    triangles.push(mesh)
+  }
+  const { atlas } = apartment({ uniforms: { lights: { value: Array(lightCapacity) } } }, collect)
   const { width, height } = atlas
-  const rgb = bakeLight(atlas)
+  const rgb = bakeLight({ ...atlas, triangles })
   const stride = width * 3
   const raw = Buffer.alloc((stride + 1) * height)
   for (let row = 0; row < height; row++) {

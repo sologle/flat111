@@ -6,9 +6,11 @@ const power = (x, k) => Math.sign(x) * Math.abs(x) ** k
 
 // Вдоль шва ткань собирается в короткие складки, середина выпуклая.
 // На двух половинах совпадают все граничные точки, включая углы.
-export function pillow(m, parent, x, y, z, w, h, d, c, rotation, kind = 'linen') {
+export function pillow(m, parent, x, y, z, w, h, d, c, rotation, kind = 'linen', support) {
   const g = m.group(x, y, z, 0, parent)
   g.rotation.set(...rotation.map(rad), 'ZYX')
+  g.updateMatrix()
+  const basis = g.matrix.elements
   const seed = x * 0.013 + z * 0.009
   function crease(t, depth, s) {
     const edge = t * 13 + s
@@ -28,7 +30,13 @@ export function pillow(m, parent, x, y, z, w, h, d, c, rotation, kind = 'linen')
     const wrinkle = crease(u, dv, seed + v * 1.9) + crease(v, du, -seed - u)
     const bulge = loft * (d * 0.5 + 7 * Math.sin(u * 4 + seed) + 4 * Math.cos(v * 5.2 - seed))
     const sag = 15 * u * u - 8 * v + 9 * Math.sin(v * 2.8 + seed) * u
-    return [p, q, sag + side * (bulge + Math.min(1, loft * 3) * wrinkle)]
+    const depthOffset = sag + side * (bulge + Math.min(1, loft * 3) * wrinkle)
+    if (support === undefined) return [p, q, depthOffset]
+    // Низ подушки сминается о сиденье, независимо от её поворота.
+    const bottom = y + p * basis[1] + q * basis[5] + depthOffset * basis[9]
+    const press = support - bottom
+    const lift = 0.5 * (press + Math.sqrt(press * press + 64))
+    return [p + lift * basis[1], q + lift * basis[5], depthOffset + lift * basis[9]]
   }
   for (const s of [-1, 1])
     m.shape(
@@ -54,7 +62,7 @@ export function pillow(m, parent, x, y, z, w, h, d, c, rotation, kind = 'linen')
 // Скруглённые панели обивки. Внутренние сечения формируют натяжение
 // между швами, а высота сохраняется даже у мягкого края.
 function pad(m, g, x, y, z, w, h, d, c, kind = 'linen', round = 0.26) {
-  const sections = 40
+  const sections = w > 740 ? 72 : 48
   const profile = [
     [0, -1],
     [0.87, -1],
@@ -62,13 +70,24 @@ function pad(m, g, x, y, z, w, h, d, c, kind = 'linen', round = 0.26) {
     [0.986, -0.89],
     [0.997, -0.78],
     [1, -0.38],
+    [1, -0.17],
     [1, 0],
+    [1, 0.21],
+    [1, 0.41],
     [0.998, 0.58],
     [0.994, 0.79],
     [0.979, 0.915],
     [0.948, 0.973],
     [0.88, 1],
-    [0.66, 1],
+    [0.8, 1],
+    [0.72, 1],
+    [0.63, 1],
+    [0.54, 1],
+    [0.45, 1],
+    [0.36, 1],
+    [0.27, 1],
+    [0.18, 1],
+    [0.09, 1],
     [0, 1],
   ]
   const rim = (angle, r) => [
@@ -78,25 +97,35 @@ function pad(m, g, x, y, z, w, h, d, c, kind = 'linen', round = 0.26) {
   const geo = contour(profile.length, sections, (j, a) => {
     const [r, t] = profile[j]
     const [u, v] = rim(a, r)
-    return [u, (t * h) / 2, v]
+    // Середина остаётся на проектной высоте, край обивки плавно опускается.
+    const crown = -Math.min(14, h * 0.077) * Math.max(0, t) ** 4 * Math.pow(Math.max(0, (r - 0.8) / 0.2), 2)
+    return [u, (t * h) / 2 + crown, v]
   })
+  // В центре верхней и нижней плоскости окружность стягивается в точку.
+  // Все её копии имеют одну нормаль, в том числе у вырожденных треугольников.
+  const row = sections + 1
+  for (let i = 0; i < row; i++) {
+    geo.attributes.normal.setXYZ(i, 0, -1, 0)
+    geo.attributes.normal.setXYZ((profile.length - 1) * row + i, 0, 1, 0)
+  }
   m.shape(geo, x, y, z, c, kind, g)
   const seam = Array.from({ length: sections + 1 }, (_, i) => {
     const [u, v] = rim((2 * Math.PI * i) / sections, 0.995)
     return [x + u, y + 0.39 * h, z + v]
   })
-  m.pipe(seam, 3.1, c, 'plain', g)
+  m.pipe(seam, 3.6, kind === 'velvet' ? '#3d553a' : '#948574', kind, g)
 }
 
 export function sofa(m, x, z, w, d, a, c, colors) {
   const g = m.group(x, 0, z, a)
   m.box(0, 58, 0, w - 90, 99, d - 124, '#594635', 'wood', 12, g)
   // Корпус внутри обивки нужен и для затенения пола у основания.
-  m.box(0, 248, 0, w - 44, 290, d - 64, c, 'linen', 34, g)
+  m.box(0, 226, 11, w - 42, 242, d - 60, c, 'linen', 29, g)
   pad(m, g, 0, 472, -d / 2 + 119, w - 50, 618, 236, c)
   for (const s of [-1, 1]) {
     pad(m, g, s * (w / 2 - 68), 408, 0, 136, 694, d, c)
-    pad(m, g, (s * (w - 270)) / 4, 286, 92, (w - 276) / 2, 436, d - 184, c, 'linen', 0.164)
+    // Отдельная подушка сиденья выступает над нижним каркасом.
+    pad(m, g, (s * (w - 270)) / 4, 425, 92, (w - 276) / 2, 158, d - 184, c, 'linen', 0.225)
   }
   const office = w < 2200
   const spacing = office ? 364 : 424
@@ -107,7 +136,7 @@ export function sofa(m, x, z, w, d, a, c, colors) {
       m,
       g,
       (i - 1.5) * spacing,
-      670 + (i % 2) * 13,
+      646 + (i % 2) * 11,
       -132 + (i % 2) * 79,
       size,
       size * 0.99,
@@ -115,6 +144,7 @@ export function sofa(m, x, z, w, d, a, c, colors) {
       tone,
       [-16 - 3 * (i % 3), [9, -13, 15, -18][i], [11, -8, 14, -12][i]],
       shape,
+      501,
     )
   }
 }
